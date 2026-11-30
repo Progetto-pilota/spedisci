@@ -8,13 +8,13 @@ on:
 
 jobs:
   stampa-ufficio:
-    runs-on: self-hosted
+    s-on: self-hosted
     steps:
       - name: Scarica script dal progetto
         uses: actions/checkout@v4
 
       - name: Installa requests
-        run: py -m pip install requests
+        : py -m pip install requests
 
       - name: Controlla ordini e stampa
         env:
@@ -23,4 +23,4 @@ jobs:
           SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
           SPEDISCI_CLIENT_ID: ${{ secrets.SPEDISCI_CLIENT_ID }}
           SPEDISCI_CLIENT_SECRET: ${{ secrets.SPEDISCI_CLIENT_SECRET }}
-        run: python process_orders.py
+        : py process_orders.py
