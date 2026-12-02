@@ -15,7 +15,7 @@ if not os.path.exists(SUMATRA_EXE):
     SUMATRA_EXE = os.path.expandvars(r"C:\Users\%USERNAME%\AppData\Local\SumatraPDF\SumatraPDF.exe")
 
 def get_shopify_token():
-    url = f"https://{SHOPIFY_SHOP}/admin/oauth/access_token"
+   url = "https://myshopify.com"
     res = requests.post(url, data={
         "grant_type": "client_credentials",
         "client_id": SHOPIFY_CLIENT_ID,
@@ -39,7 +39,7 @@ def get_spedisci_token():
     return res.json()["access_token"]
 
 def get_unprocessed_orders(headers):
-    url = f"https://{SHOPIFY_SHOP}/admin/api/2026-10/orders.json?status=open&financial_status=paid&fulfillment_status=unfulfilled"
+    url = "https://myshopify.com"
     res = requests.get(url, headers=headers)
     res.raise_for_status()
     orders = res.json().get("orders", [])
