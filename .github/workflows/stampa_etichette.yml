@@ -7,7 +7,7 @@ on:
 
 jobs:
   stampa-ufficio:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - name: Scarica script dal progetto
         uses: actions/checkout@v4
