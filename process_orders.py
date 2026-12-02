@@ -16,13 +16,16 @@ if not os.path.exists(SUMATRA_EXE):
 
 def get_shopify_token():
     url = f"https://{SHOPIFY_SHOP}/admin/oauth/access_token"
-    res = requests.post(url, json={
+    res = requests.post(url, data={
         "grant_type": "client_credentials",
         "client_id": SHOPIFY_CLIENT_ID,
         "client_secret": SHOPIFY_CLIENT_SECRET
     })
+    if not res.ok:
+        print("Errore Shopify:", res.status_code, res.text)
     res.raise_for_status()
     return res.json()["access_token"]
+
 
 def get_spedisci_token():
     url = "https://spedisci.online"
