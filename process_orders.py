@@ -3,7 +3,7 @@ import base64
 import subprocess
 import requests
 
-SHOPIFY_SHOP = os.environ["SHOPIFY_SHOP"]
+SHOPIFY_SHOP = "://myshopify.com"
 SHOPIFY_CLIENT_ID = os.environ["SHOPIFY_CLIENT_ID"]
 SHOPIFY_CLIENT_SECRET = os.environ["SHOPIFY_CLIENT_SECRET"]
 SPEDISCI_CLIENT_ID = os.environ["SPEDISCI_CLIENT_ID"]
