@@ -1,118 +1,168 @@
 import os
 import base64
+import tempfile
 import subprocess
 import requests
 
-SHOPIFY_SHOP = os.environ["SHOPIFY_SHOP"]
-SHOPIFY_CLIENT_ID = os.environ["SHOPIFY_CLIENT_ID"]
-SHOPIFY_CLIENT_SECRET = os.environ["SHOPIFY_CLIENT_SECRET"]
-SPEDISCI_CLIENT_ID = os.environ["SPEDISCI_CLIENT_ID"]
-SPEDISCI_CLIENT_SECRET = os.environ["SPEDISCI_CLIENT_SECRET"]
+# Configurazione negozio e stampante
+SHOPIFY_SHOP = "://myshopify.com"
+SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
+SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
+
+SPEDISCI_CLIENT_ID = os.environ.get("SPEDISCI_CLIENT_ID", "")
+SPEDISCI_CLIENT_SECRET = os.environ.get("SPEDISCI_CLIENT_SECRET", "")
+SPEDISCI_API_KEY = os.environ.get("SPEDISCIONLINE_API_KEY", "")
 
 PRINTER_NAME = "Xprinter XP-420B"
-SUMATRA_EXE = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
-if not os.path.exists(SUMATRA_EXE):
-    SUMATRA_EXE = os.path.expandvars(r"C:\Users\%USERNAME%\AppData\Local\SumatraPDF\SumatraPDF.exe")
+SUMATRA_PATH = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
+
+
+def print_local(pdf_bytes):
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+        tmp.write(pdf_bytes)
+        tmp_path = tmp.name
+
+    try:
+        subprocess.run(
+            [SUMATRA_PATH, "-print-to", PRINTER_NAME, "-silent", tmp_path],
+            check=True
+        )
+        print(f"Stampa inviata con successo a {PRINTER_NAME}")
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
 
 def get_shopify_token():
-   url = "https://myshopify.com"
+    url = f"https://{SHOPIFY_SHOP}/admin/oauth/access_token"
     res = requests.post(url, data={
         "grant_type": "client_credentials",
         "client_id": SHOPIFY_CLIENT_ID,
         "client_secret": SHOPIFY_CLIENT_SECRET
     })
     if not res.ok:
-        print("Errore Shopify:", res.status_code, res.text)
+        print("Errore Token Shopify:", res.status_code, res.text)
     res.raise_for_status()
     return res.json()["access_token"]
 
-
-def get_spedisci_token():
-    url = "https://spedisci.online"
-    res = requests.post(url, data={
-        "grant_type": "client_credentials",
-        "client_id": SPEDISCI_CLIENT_ID,
-        "client_secret": SPEDISCI_CLIENT_SECRET,
-        "scope": "client-api"
-    })
-    res.raise_for_status()
-    return res.json()["access_token"]
 
 def get_unprocessed_orders(headers):
-    url = "https://myshopify.com"
+    url = f"https://{SHOPIFY_SHOP}/admin/api/2026-10/orders.json?status=open&financial_status=paid&fulfillment_status=unfulfilled"
     res = requests.get(url, headers=headers)
+    if not res.ok:
+        print("Errore Lettura Ordini Shopify:", res.status_code, res.text)
     res.raise_for_status()
     orders = res.json().get("orders", [])
     return [o for o in orders if "etichetta_stampata" not in o.get("tags", "")]
 
+
+def tag_order(headers, order):
+    order_id = order["id"]
+    existing_tags = order.get("tags", "")
+    new_tags = f"{existing_tags}, etichetta_stampata".strip(", ")
+    url = f"https://{SHOPIFY_SHOP}/admin/api/2026-10/orders/{order_id}.json"
+    res = requests.put(url, headers=headers, json={
+        "order": {
+            "id": order_id,
+            "tags": new_tags
+        }
+    })
+    res.raise_for_status()
+    print(f"Tag 'etichetta_stampata' aggiunto all'ordine {order.get('name')}")
+
+
+def get_spedisci_token():
+    # NOTA: Verifica nella documentazione API di Spedisci.online l'URL esatto OAuth2
+    url = "https://spedisci.online"
+    res = requests.post(url, data={
+        "grant_type": "client_credentials",
+        "client_id": SPEDISCI_CLIENT_ID,
+        "client_secret": SPEDISCI_CLIENT_SECRET
+    })
+    if not res.ok:
+        print("Errore Token Spedisci.online:", res.status_code, res.text)
+    res.raise_for_status()
+    return res.json()["access_token"]
+
+
 def create_shipment(token, order):
     addr = order.get("shipping_address")
     if not addr:
+        print(f"Ordine {order.get('name')} senza indirizzo di spedizione, saltato.")
         return None
+
+    # NOTA: Verifica nella documentazione API di Spedisci.online l'endpoint esatto per creare spedizioni
     url = "https://spedisci.online"
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/json",
         "Content-Type": "application/json"
     }
+
+    total_weight_grams = sum(item.get("grams", 0) * item.get("quantity", 1) for item in order.get("line_items", []))
+    weight_kg = max(round(total_weight_grams / 1000.0, 2), 1.0)
+
     payload = {
-        "reference": order["name"],
+        "reference": order.get("name", ""),
         "recipient": {
-            "name": addr.get("name", ""),
-            "address": {
-                "street": addr.get("address1", ""),
-                "street2": addr.get("address2") or "",
-                "city": addr.get("city", ""),
-                "province": addr.get("province_code", ""),
-                "postalCode": addr.get("zip", ""),
-                "countryCode": addr.get("country_code", "IT")
-            },
-            "phone": addr.get("phone") or order.get("phone") or "",
+            "name": f"{addr.get('first_name', '')} {addr.get('last_name', '')}".strip(),
+            "company": addr.get("company") or "",
+            "street": f"{addr.get('address1', '')} {addr.get('address2', '')}".strip(),
+            "city": addr.get("city", ""),
+            "zip": addr.get("zip", ""),
+            "province": addr.get("province_code", ""),
+            "country": addr.get("country_code", "IT"),
+            "phone": addr.get("phone") or order.get("phone") or "0000000000",
             "email": order.get("email") or ""
         },
         "packages": [
             {
-                "weight": {"value": 1, "units": "KG"},
-                "dimensions": {"length": 25, "width": 20, "height": 10, "units": "CM"}
+                "weight": weight_kg,
+                "length": 20,
+                "width": 15,
+                "height": 10
             }
-        ],
-        "options": {"labelFormat": "PDF"}
+        ]
     }
-    res = requests.post(url, json=payload, headers=headers)
+
+    res = requests.post(url, headers=headers, json=payload)
+    if not res.ok:
+        print("Errore Creazione Spedizione Spedisci.online:", res.status_code, res.text)
     res.raise_for_status()
     return res.json()
 
-def print_local(order_name, pdf_base64):
-    pdf_path = f"etichetta_{order_name.replace('#', '')}.pdf"
-    with open(pdf_path, "wb") as f:
-        f.write(base64.b64decode(pdf_base64))
-    subprocess.run([SUMATRA_EXE, "-print-to", PRINTER_NAME, "-silent", pdf_path], check=True)
-    os.remove(pdf_path)
-
-def tag_order(order, headers):
-    existing_tags = order.get("tags", "")
-    new_tags = f"{existing_tags}, etichetta_stampata".strip(", ")
-    url = f"https://{SHOPIFY_SHOP}/admin/api/2026-10/orders/{order['id']}.json"
-    requests.put(url, json={"order": {"id": order["id"], "tags": new_tags}}, headers=headers).raise_for_status()
 
 def main():
+    print("Avvio controllo ordini Shopify...")
     s_token = get_shopify_token()
-    s_headers = {"X-Shopify-Access-Token": s_token, "Content-Type": "application/json"}
-    orders = get_unprocessed_orders(s_headers)
+    s_headers = {
+        "X-Shopify-Access-Token": s_token,
+        "Content-Type": "application/json"
+    }
 
+    orders = get_unprocessed_orders(s_headers)
     if not orders:
-        print("Nessun nuovo ordine.")
+        print("Nessun nuovo ordine da elaborare.")
         return
 
+    print(f"Trovati {len(orders)} nuovi ordini da elaborare.")
     sp_token = get_spedisci_token()
+
     for order in orders:
-        print(f"Elaboro ordine {order['name']}...")
+        order_name = order.get("name")
+        print(f"Elaborazione ordine {order_name}...")
         shipment = create_shipment(sp_token, order)
-        if shipment and "label" in shipment and "pdf" in shipment["label"]:
-            print_local(order["name"], shipment["label"]["pdf"])
-            tag_order(order, s_headers)
-            print(f"Ordine {order['name']} stampato su {PRINTER_NAME}.")
+        if not shipment:
+            continue
+
+        pdf_b64 = shipment.get("label", {}).get("pdf")
+        if pdf_b64:
+            pdf_bytes = base64.b64decode(pdf_b64)
+            print_local(pdf_bytes)
+            tag_order(s_headers, order)
+        else:
+            print(f"Nessun PDF etichetta restituito per {order_name}: {shipment}")
+
 
 if __name__ == "__main__":
     main()
-
