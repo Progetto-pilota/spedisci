@@ -96,16 +96,26 @@ def process_orders_browser(orders, s_headers):
             order_name = order.get("name", "") # es. "#1028"
             print(f"Elaborazione ordine {order_name} via browser...")
 
-                       # 1. Vai su Ordini da Shopify
+                     # 1. Vai su Ordini da Shopify
             page.goto(f"{base_url}/shopify", wait_until="networkidle")
+            page.wait_for_timeout(4000)
 
-            # Attendi fino a 15 secondi che compaia la riga con l'ordine nella tabella
-            row = page.locator("tr", has_text=order_name).first
-            try:
-                row.wait_for(state="visible", timeout=15000)
-            except Exception:
+            print("URL attuale:", page.url)
+            print("Numero di iframe:", len(page.frames))
+
+            # Cerca l'ordine sia nella pagina principale che dentro eventuali iframe
+            target_frame = page
+            for f in page.frames:
+                if f.locator(f"text={order_name}").count() > 0:
+                    target_frame = f
+                    break
+
+            row = target_frame.locator("tr", has_text=order_name).first
+            if row.count() == 0:
+                print("Testo visibile (primi 300 caratteri):", page.inner_text("body")[:300].replace("\n", " "))
                 print(f"Ordine {order_name} non ancora sincronizzato in Spedisci.online, riproverò al prossimo ciclo.")
                 continue
+
 
 
            
