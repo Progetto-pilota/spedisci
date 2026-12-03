@@ -5,7 +5,7 @@ import requests
 from playwright.sync_api import sync_playwright
 
 # Configurazione negozio e stampante
-SHOPIFY_SHOP = "://miacaramiss.myshopify.com"
+SHOPIFY_SHOP = "miacaramiss.myshopify.com"
 
 SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
