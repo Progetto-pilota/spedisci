@@ -1,20 +1,17 @@
 import os
-import base64
 import tempfile
 import subprocess
 import requests
+from playwright.sync_api import sync_playwright
 
 # Configurazione negozio e stampante
-SHOPIFY_SHOP = "miacaramiss.myshopify.com"
-
-
+SHOPIFY_SHOP = os.environ.get("SHOPIFY_SHOP") or "://myshopify.com"
 SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
 
-# Sostituisci "tuo-sottodominio" con il prefisso del tuo pannello (es. se usi azienda.spedisci.online -> "azienda")
 SPEDISCI_SUBDOMAIN = "angel"
-SPEDISCI_CLIENT_ID = os.environ.get("SPEDISCI_CLIENT_ID", "")
-SPEDISCI_CLIENT_SECRET = os.environ.get("SPEDISCI_CLIENT_SECRET", "")
+SPEDISCI_USER = os.environ.get("SPEDISCI_USER", "")
+SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "")
 
 PRINTER_NAME = "Xprinter XP-420B"
 SUMATRA_PATH = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
@@ -74,73 +71,82 @@ def tag_order(headers, order):
     print(f"Tag 'etichetta_stampata' aggiunto all'ordine {order.get('name')}")
 
 
-def get_spedisci_token():
-    url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online/oauth/token"
-    res = requests.post(url, data={
-        "grant_type": "client_credentials",
-        "client_id": SPEDISCI_CLIENT_ID,
-        "client_secret": SPEDISCI_CLIENT_SECRET,
-        "scope": "client-api"
-    })
-    if not res.ok:
-        print("Errore Token Spedisci.online:", res.status_code, res.text)
-    res.raise_for_status()
-    return res.json()["access_token"]
+def login_spedisci(page):
+    base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
+    page.goto(f"{base_url}/login", wait_until="networkidle")
+    if "/login" in page.url:
+        page.locator('input[type="text"], input[type="email"], input[name*="user"], input[name*="email"]').first.fill(SPEDISCI_USER)
+        page.locator('input[type="password"]').first.fill(SPEDISCI_PASS)
+        page.locator('button[type="submit"], input[type="submit"]').first.click()
+        page.wait_for_load_state("networkidle")
+    print("Login effettuato su Spedisci.online")
 
 
+def process_orders_browser(orders, s_headers):
+    base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(accept_downloads=True)
+        page = context.new_page()
 
-def create_shipment(token, order):
-    addr = order.get("shipping_address")
-    if not addr:
-        print(f"Ordine {order.get('name')} senza indirizzo di spedizione, saltato.")
-        return None
+        login_spedisci(page)
 
-    url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online/api/2026-09/shipments"
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/json",
-        "Content-Type": "application/json"
-    }
+        for order in orders:
+            order_name = order.get("name", "")  # es. "#1028"
+            print(f"Elaborazione ordine {order_name} via browser...")
 
-    total_weight_grams = sum(item.get("grams", 0) * item.get("quantity", 1) for item in order.get("line_items", []))
-    weight_kg = max(round(total_weight_grams / 1000.0, 2), 1.0)
+            # 1. Vai su Ordini da Shopify
+            page.goto(f"{base_url}/shopify", wait_until="networkidle")
+            page.wait_for_timeout(2000)
 
-    payload = {
-        "reference": order.get("name", ""),
-        "recipient": {
-            "name": f"{addr.get('first_name', '')} {addr.get('last_name', '')}".strip(),
-            "company": addr.get("company") or "",
-            "phone": addr.get("phone") or order.get("phone") or "0000000000",
-            "email": order.get("email") or "",
-            "address": {
-                "street": f"{addr.get('address1', '')} {addr.get('address2', '')}".strip(),
-                "city": addr.get("city", ""),
-                "postalCode": addr.get("zip", ""),
-                "province": addr.get("province_code", ""),
-                "countryCode": addr.get("country_code", "IT")
-            }
-        },
-        "packages": [
-            {
-                "weight": {
-                    "value": weight_kg,
-                    "unit": "kg"
-                },
-                "dimensions": {
-                    "length": 20,
-                    "width": 15,
-                    "height": 10,
-                    "unit": "cm"
-                }
-            }
-        ]
-    }
+            row = page.locator("tr", has_text=order_name).first
+            if row.count() == 0:
+                print(f"Ordine {order_name} non ancora sincronizzato in Spedisci.online, riproverò al prossimo ciclo.")
+                continue
 
-    res = requests.post(url, headers=headers, json=payload)
-    if not res.ok:
-        print("Errore Creazione Spedizione Spedisci.online:", res.status_code, res.text)
-    res.raise_for_status()
-    return res.json()
+            # Spunta la checkbox della riga e clicca "Spedisci selezionati"
+            row.locator('input[type="checkbox"]').first.check()
+            page.get_by_role("button", name="Spedisci selezionati").click()
+            page.wait_for_timeout(4000)
+
+            # 2. Vai nell'elenco Spedizioni per scaricare il PDF
+            page.goto(f"{base_url}/spedizioni", wait_until="networkidle")
+            page.wait_for_timeout(2000)
+
+            ship_row = page.locator("tr", has_text=order_name).first
+            if ship_row.count() == 0:
+                print(f"Spedizione per {order_name} non trovata in elenco Spedizioni.")
+                continue
+
+            # Cerca il pulsante/link di stampa nella riga
+            print_btn = ship_row.locator('a[title*="Stampa" i], button[title*="Stampa" i], a:has-text("Stampa"), button:has-text("Stampa"), a[href*="label"], a[href*="pdf"], a[href*="print"]').first
+
+            pdf_bytes = None
+            try:
+                with page.expect_download(timeout=8000) as download_info:
+                    print_btn.click()
+                download = download_info.value
+                with open(download.path(), "rb") as f:
+                    pdf_bytes = f.read()
+            except Exception:
+                # Se invece del download diretto apre una nuova scheda con il PDF
+                with context.expect_page(timeout=8000) as new_page_info:
+                    print_btn.click()
+                pdf_page = new_page_info.value
+                pdf_page.wait_for_load_state("networkidle")
+                resp = context.request.get(pdf_page.url)
+                if resp.ok:
+                    pdf_bytes = resp.body()
+                pdf_page.close()
+
+            if pdf_bytes:
+                print_local(pdf_bytes)
+                tag_order(s_headers, order)
+            else:
+                print(f"Impossibile scaricare il PDF per {order_name}")
+
+        browser.close()
+
 
 def main():
     print("Avvio controllo ordini Shopify...")
@@ -156,22 +162,7 @@ def main():
         return
 
     print(f"Trovati {len(orders)} nuovi ordini da elaborare.")
-    sp_token = get_spedisci_token()
-
-    for order in orders:
-        order_name = order.get("name")
-        print(f"Elaborazione ordine {order_name}...")
-        shipment = create_shipment(sp_token, order)
-        if not shipment:
-            continue
-
-        pdf_b64 = shipment.get("label", {}).get("pdf")
-        if pdf_b64:
-            pdf_bytes = base64.b64decode(pdf_b64)
-            print_local(pdf_bytes)
-            tag_order(s_headers, order)
-        else:
-            print(f"Nessun PDF etichetta restituito per {order_name}: {shipment}")
+    process_orders_browser(orders, s_headers)
 
 
 if __name__ == "__main__":
