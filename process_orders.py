@@ -5,12 +5,14 @@ import requests
 from playwright.sync_api import sync_playwright
 
 # Configurazione negozio e stampante
-SHOPIFY_SHOP = "miacaramiss.myshopify.com"
+SHOPIFY_SHOP = "://miacaramiss.myshopify.com"
+
 SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
 
 SPEDISCI_SUBDOMAIN = "angel"
-AUTH_STATE_PATH = r"C:\actions-runner\spedisci_auth.json"
+SPEDISCI_USER = os.environ.get("SPEDISCI_USER", "")
+SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "")
 
 PRINTER_NAME = "Xprinter XP-420B"
 SUMATRA_PATH = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
@@ -70,45 +72,37 @@ def tag_order(headers, order):
     print(f"Tag 'etichetta_stampata' aggiunto all'ordine {order.get('name')}")
 
 
-def process_orders_browser(orders, s_headers):
-    if not os.path.exists(AUTH_STATE_PATH):
-        raise FileNotFoundError(f"File di sessione non trovato: {AUTH_STATE_PATH}")
+def login_spedisci(page):
+    base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
+    page.goto(f"{base_url}/login", wait_until="networkidle")
+    if "/login" in page.url:
+        page.locator('input[type="text"], input[type="email"], input[name*="user"], input[name*="email"]').first.fill(SPEDISCI_USER)
+        page.locator('input[type="password"]').first.fill(SPEDISCI_PASS)
+        page.locator('button[type="submit"], input[type="submit"]').first.click()
+        page.wait_for_load_state("networkidle")
+    print("Login effettuato su Spedisci.online")
 
+
+def process_orders_browser(orders, s_headers):
     base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
-            accept_downloads=True,
-            storage_state=AUTH_STATE_PATH
-        )
+        context = browser.new_context(accept_downloads=True)
         page = context.new_page()
 
-        # Verifica rapida che la sessione salvata sia ancora valida
-        page.goto(f"{base_url}/shopify", wait_until="networkidle")
-        page.wait_for_timeout(2000)
-        if "/login" in page.url:
-            browser.close()
-            raise RuntimeError("Sessione scaduta: rigenera C:\\actions-runner\\spedisci_auth.json")
+        login_spedisci(page)
 
         for order in orders:
-            order_name = order.get("name", "")
+            order_name = order.get("name", "")  # es. "#1028"
             print(f"Elaborazione ordine {order_name} via browser...")
 
             # 1. Vai su Ordini da Shopify
             page.goto(f"{base_url}/shopify", wait_until="networkidle")
-            if "/shopify" not in page.url:
-                page.get_by_text("Importa Ordini").first.click()
-                page.wait_for_timeout(1000)
-                page.get_by_text("Ordini Shopify").first.click()
-                page.wait_for_load_state("networkidle")
+            page.wait_for_timeout(2000)
 
-            page.wait_for_timeout(3000)
-            print("URL pagina ordini:", page.url)
-
-            order_num = order_name.replace("#", "")
-            row = page.locator("tr", has_text=order_num).first
+            row = page.locator("tr", has_text=order_name).first
             if row.count() == 0:
-                print(f"Ordine {order_name} non trovato. Righe visibili nella pagina:", page.locator("tr").count())
+                print(f"Ordine {order_name} non ancora sincronizzato in Spedisci.online, riproverò al prossimo ciclo.")
                 continue
 
             # Spunta la checkbox della riga e clicca "Spedisci selezionati"
@@ -118,9 +112,9 @@ def process_orders_browser(orders, s_headers):
 
             # 2. Vai nell'elenco Spedizioni per scaricare il PDF
             page.goto(f"{base_url}/spedizioni", wait_until="networkidle")
-            page.wait_for_timeout(3000)
+            page.wait_for_timeout(2000)
 
-            ship_row = page.locator("tr", has_text=order_num).first
+            ship_row = page.locator("tr", has_text=order_name).first
             if ship_row.count() == 0:
                 print(f"Spedizione per {order_name} non trovata in elenco Spedizioni.")
                 continue
@@ -136,6 +130,7 @@ def process_orders_browser(orders, s_headers):
                 with open(download.path(), "rb") as f:
                     pdf_bytes = f.read()
             except Exception:
+                # Se invece del download diretto apre una nuova scheda con il PDF
                 with context.expect_page(timeout=8000) as new_page_info:
                     print_btn.click()
                 pdf_page = new_page_info.value
