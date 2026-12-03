@@ -73,18 +73,18 @@ def tag_order(headers, order):
 
 
 def login_spedisci(page):
-    base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
+    base_url = f"https://{SPEDISCI_SUBDOMAIN}angel.spedisci.online"
     page.goto(f"{base_url}/login", wait_until="networkidle")
     if "/login" in page.url:
         page.locator('input[type="text"], input[type="email"], input[name*="user"], input[name*="email"]').first.fill(SPEDISCI_USER)
         page.locator('input[type="password"]').first.fill(SPEDISCI_PASS)
         page.locator('button[type="submit"], input[type="submit"]').first.click()
         page.wait_for_load_state("networkidle")
-    print("Login effettuato su Spedisci.online")
+    print("Login effettuato su angel.Spedisci.online")
 
 
 def process_orders_browser(orders, s_headers):
-    base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
+    base_url = f"https://{SPEDISCI_SUBDOMAIN}angel.spedisci.online"
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(storage_state=r"C:\actions-runner\spedisci_auth.json", accept_downloads=True)
