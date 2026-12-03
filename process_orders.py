@@ -79,12 +79,14 @@ def get_spedisci_token():
     res = requests.post(url, data={
         "grant_type": "client_credentials",
         "client_id": SPEDISCI_CLIENT_ID,
-        "client_secret": SPEDISCI_CLIENT_SECRET
+        "client_secret": SPEDISCI_CLIENT_SECRET,
+        "scope": "client-api"
     })
     if not res.ok:
         print("Errore Token Spedisci.online:", res.status_code, res.text)
     res.raise_for_status()
     return res.json()["access_token"]
+
 
 
 def create_shipment(token, order):
