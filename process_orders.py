@@ -87,7 +87,7 @@ def process_orders_browser(orders, s_headers):
     base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context = browser.new_context(storage_state=AUTH_STATE_PATH, accept_downloads=True)
+        context = browser.new_context(storage_state=r"C:\actions-runner\spedisci_auth.json", accept_downloads=True)
 
         page = context.new_page()
 
