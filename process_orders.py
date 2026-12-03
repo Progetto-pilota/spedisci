@@ -5,13 +5,14 @@ import subprocess
 import requests
 
 # Configurazione negozio e stampante
-SHOPIFY_SHOP = "://myshopify.com"
+SHOPIFY_SHOP = "kk7nbe-b3.myshopify.com"
 SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
 
+# Sostituisci "tuo-sottodominio" con il prefisso del tuo pannello (es. se usi azienda.spedisci.online -> "azienda")
+SPEDISCI_SUBDOMAIN = "tuo-sottodominio"
 SPEDISCI_CLIENT_ID = os.environ.get("SPEDISCI_CLIENT_ID", "")
 SPEDISCI_CLIENT_SECRET = os.environ.get("SPEDISCI_CLIENT_SECRET", "")
-SPEDISCI_API_KEY = os.environ.get("SPEDISCIONLINE_API_KEY", "")
 
 PRINTER_NAME = "Xprinter XP-420B"
 SUMATRA_PATH = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
@@ -72,8 +73,7 @@ def tag_order(headers, order):
 
 
 def get_spedisci_token():
-    # NOTA: Verifica nella documentazione API di Spedisci.online l'URL esatto OAuth2
-    url = "https://spedisci.online"
+    url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online/oauth/token"
     res = requests.post(url, data={
         "grant_type": "client_credentials",
         "client_id": SPEDISCI_CLIENT_ID,
@@ -91,8 +91,7 @@ def create_shipment(token, order):
         print(f"Ordine {order.get('name')} senza indirizzo di spedizione, saltato.")
         return None
 
-    # NOTA: Verifica nella documentazione API di Spedisci.online l'endpoint esatto per creare spedizioni
-    url = "https://spedisci.online"
+    url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online/api/2026-09/shipments"
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/json",
