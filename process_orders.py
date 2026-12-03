@@ -10,7 +10,7 @@ SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
 
 # Sostituisci "tuo-sottodominio" con il prefisso del tuo pannello (es. se usi azienda.spedisci.online -> "azienda")
-SPEDISCI_SUBDOMAIN = "tuo-sottodominio"
+SPEDISCI_SUBDOMAIN = "angel"
 SPEDISCI_CLIENT_ID = os.environ.get("SPEDISCI_CLIENT_ID", "")
 SPEDISCI_CLIENT_SECRET = os.environ.get("SPEDISCI_CLIENT_SECRET", "")
 
