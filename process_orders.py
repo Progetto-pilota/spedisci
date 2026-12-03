@@ -99,6 +99,16 @@ def process_orders_browser(orders, s_headers):
 
 
 
+        # Se la sessione è scaduta e si trova su /login, accede automaticamente con i Secrets
+        page.goto(f"{base_url}/shippings", wait_until="networkidle")
+        if "/login" in page.url:
+            page.fill('input[type="email"], input[name="email"]', os.environ["SPEDISCI_USER"])
+            page.fill('input[type="password"], input[name="password"]', os.environ["SPEDISCI_PASS"])
+            page.click('button[type="submit"]')
+            page.wait_for_load_state("networkidle")
+            page.wait_for_timeout(3000)
+
+
 
             clean_order = order_name.replace("#", "").strip()
 
