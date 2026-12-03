@@ -97,26 +97,32 @@ def process_orders_browser(orders, s_headers):
             order_name = order.get("name", "") # es. "#1028"
             print(f"Elaborazione ordine {order_name} via browser...")
 
-                     # 1. Vai su Ordini da Shopify
+
+
+
+                        clean_order = order_name.replace("#", "").strip()
+
+            # 1. Vai su Ordini da Shopify (se l'ordine è ancora da importare/spedire)
             page.goto(f"{base_url}/shopify", wait_until="networkidle")
             page.wait_for_timeout(4000)
 
-            print("URL attuale:", page.url)
-            print("Numero di iframe:", len(page.frames))
+            row = page.locator("tr", has_text=order_name).first
+            if row.count() > 0:
+                # Spunta la checkbox della riga e clicca "Spedisci selezionati"
+                row.locator('input[type="checkbox"]').first.check()
+                page.get_by_role("button", name="Spedisci selezionati").click()
+                page.wait_for_timeout(6000)
 
-            # Cerca l'ordine sia nella pagina principale che dentro eventuali iframe
-            target_frame = page
-            for f in page.frames:
-                if f.locator(f"text={order_name}").count() > 0:
-                    target_frame = f
-                    break
+            # 2. Vai nell'elenco Spedizioni per scaricare il PDF
+            page.goto(f"{base_url}/spedizioni", wait_until="networkidle")
+            page.wait_for_timeout(5000)
 
-            row = target_frame.locator("tr", has_text=order_name).first
-            if row.count() == 0:
-                print("Testo visibile (primi 300 caratteri):", page.inner_text("body")[:300].replace("\n", " "))
-                print(f"Ordine {order_name} non ancora sincronizzato in Spedisci.online, riproverò al prossimo ciclo.")
+            ship_row = page.locator("tr", has_text=clean_order).first
+            if ship_row.count() == 0:
+                print(f"Spedizione per {order_name} non trovata né su Shopify né in Spedizioni, riproverò al prossimo ciclo.")
                 continue
 
+            
 
 
            
