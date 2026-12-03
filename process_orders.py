@@ -110,20 +110,28 @@ def create_shipment(token, order):
         "recipient": {
             "name": f"{addr.get('first_name', '')} {addr.get('last_name', '')}".strip(),
             "company": addr.get("company") or "",
-            "street": f"{addr.get('address1', '')} {addr.get('address2', '')}".strip(),
-            "city": addr.get("city", ""),
-            "zip": addr.get("zip", ""),
-            "province": addr.get("province_code", ""),
-            "country": addr.get("country_code", "IT"),
             "phone": addr.get("phone") or order.get("phone") or "0000000000",
-            "email": order.get("email") or ""
+            "email": order.get("email") or "",
+            "address": {
+                "street": f"{addr.get('address1', '')} {addr.get('address2', '')}".strip(),
+                "city": addr.get("city", ""),
+                "postalCode": addr.get("zip", ""),
+                "province": addr.get("province_code", ""),
+                "countryCode": addr.get("country_code", "IT")
+            }
         },
         "packages": [
             {
-                "weight": weight_kg,
-                "length": 20,
-                "width": 15,
-                "height": 10
+                "weight": {
+                    "value": weight_kg,
+                    "unit": "kg"
+                },
+                "dimensions": {
+                    "length": 20,
+                    "width": 15,
+                    "height": 10,
+                    "unit": "cm"
+                }
             }
         ]
     }
@@ -133,7 +141,6 @@ def create_shipment(token, order):
         print("Errore Creazione Spedizione Spedisci.online:", res.status_code, res.text)
     res.raise_for_status()
     return res.json()
-
 
 def main():
     print("Avvio controllo ordini Shopify...")
