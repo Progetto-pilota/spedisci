@@ -90,7 +90,7 @@ def process_orders_browser(orders, s_headers):
         context = browser.new_context(accept_downloads=True)
         page = context.new_page()
 
-                login_spedisci(page)
+            login_spedisci(page)
 
         for order in orders:
             order_name = order.get("name", "") # es. "#1028"
@@ -110,10 +110,7 @@ def process_orders_browser(orders, s_headers):
                 print(f"Ordine {order_name} non ancora sincronizzato in Spedisci.online, riproverò al prossimo ciclo.")
                 continue
 
-            # Spunta la checkbox della riga e clicca "Spedisci selezionati"
-            row.locator('input[type="checkbox"]').first.check()
-
-
+           
             # Spunta la checkbox della riga e clicca "Spedisci selezionati"
             row.locator('input[type="checkbox"]').first.check()
             page.get_by_role("button", name="Spedisci selezionati").click()
