@@ -73,15 +73,22 @@ def tag_order(headers, order):
 
 def login_spedisci(page):
     base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
-    page.goto(base_url, wait_until="networkidle")
-    print("Pagina iniziale:", page.url)
-    if page.locator('input[type="password"]').count() > 0:
-        page.locator('input[type="text"], input[type="email"]').first.fill(SPEDISCI_USER)
-        page.locator('input[type="password"]').first.fill(SPEDISCI_PASS)
-        page.locator('button[type="submit"], input[type="submit"]').first.click()
-        page.wait_for_load_state("networkidle")
-        page.wait_for_timeout(2000)
+    page.goto(f"{base_url}/login", wait_until="networkidle")
+    page.wait_for_timeout(1500)
+
+    # Compila username/email (cerca qualsiasi input visibile prima della password)
+    user_input = page.locator('input:not([type="hidden"]):not([type="password"]):not([type="checkbox"])').first
+    pass_input = page.locator('input[type="password"]').first
+
+    user_input.fill(SPEDISCI_USER)
+    pass_input.fill(SPEDISCI_PASS)
+    pass_input.press("Enter")
+
+    page.wait_for_timeout(4000)
     print("Dopo login:", page.url)
+    if "/login" in page.url:
+        print("Testo pagina login:", page.locator("body").inner_text()[:300].replace("\n", " "))
+
 
 
 def process_orders_browser(orders, s_headers):
