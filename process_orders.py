@@ -5,7 +5,7 @@ import subprocess
 import requests
 
 # Configurazione negozio e stampante
-SHOPIFY_SHOP = os.environ.get("SHOPIFY_SHOP", "")
+SHOPIFY_SHOP = "://myshopify.com"
 SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
 
