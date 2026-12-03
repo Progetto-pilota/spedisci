@@ -10,8 +10,7 @@ SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
 
 SPEDISCI_SUBDOMAIN = "angel"
-SPEDISCI_USER = os.environ.get("SPEDISCI_USER", "")
-SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "")
+AUTH_STATE_PATH = r"C:\actions-runner\spedisci_auth.json"
 
 PRINTER_NAME = "Xprinter XP-420B"
 SUMATRA_PATH = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
@@ -71,34 +70,25 @@ def tag_order(headers, order):
     print(f"Tag 'etichetta_stampata' aggiunto all'ordine {order.get('name')}")
 
 
-def login_spedisci(page):
-    base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
-    page.goto(f"{base_url}/login", wait_until="networkidle")
-    page.wait_for_timeout(1500)
-
-    # Compila username/email (cerca qualsiasi input visibile prima della password)
-    user_input = page.locator('input:not([type="hidden"]):not([type="password"]):not([type="checkbox"])').first
-    pass_input = page.locator('input[type="password"]').first
-
-    user_input.fill(SPEDISCI_USER)
-    pass_input.fill(SPEDISCI_PASS)
-    pass_input.press("Enter")
-
-    page.wait_for_timeout(4000)
-    print("Dopo login:", page.url)
-    if "/login" in page.url:
-        print("Testo pagina login:", page.locator("body").inner_text()[:300].replace("\n", " "))
-
-
-
 def process_orders_browser(orders, s_headers):
+    if not os.path.exists(AUTH_STATE_PATH):
+        raise FileNotFoundError(f"File di sessione non trovato: {AUTH_STATE_PATH}")
+
     base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context = browser.new_context(accept_downloads=True)
+        context = browser.new_context(
+            accept_downloads=True,
+            storage_state=AUTH_STATE_PATH
+        )
         page = context.new_page()
 
-        login_spedisci(page)
+        # Verifica rapida che la sessione salvata sia ancora valida
+        page.goto(f"{base_url}/shopify", wait_until="networkidle")
+        page.wait_for_timeout(2000)
+        if "/login" in page.url:
+            browser.close()
+            raise RuntimeError("Sessione scaduta: rigenera C:\\actions-runner\\spedisci_auth.json")
 
         for order in orders:
             order_name = order.get("name", "")
