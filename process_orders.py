@@ -113,14 +113,8 @@ def process_orders_browser(orders, s_headers):
                 page.get_by_role("button", name="Spedisci selezionati").click()
                 page.wait_for_timeout(6000)
 
-                        # 2. Vai su "Elenco spedizioni" dal menu laterale
-            elenco_link = page.locator('a:has-text("Elenco spedizioni")').first
-            if not elenco_link.is_visible():
-                page.locator('a:has-text("Spedizioni")').first.click()
-                page.wait_for_timeout(1000)
-
-            elenco_link.click()
-            page.wait_for_load_state("networkidle")
+                      # 2. Vai nell'elenco Spedizioni (/shippings) per scaricare il PDF
+            page.goto(f"{base_url}/shippings", wait_until="networkidle")
             page.wait_for_timeout(4000)
 
 
