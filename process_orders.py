@@ -92,23 +92,24 @@ def process_orders_browser(orders, s_headers):
 
         login_spedisci(page)
 
-        for order in orders:
-            order_name = order.get("name", "")  # es. "#1028"
+               for order in orders:
+            order_name = order.get("name", "") # es. "#1028"
             print(f"Elaborazione ordine {order_name} via browser...")
 
-                   # 1. Vai su Ordini da Shopify
-        page.goto(f"{base_url}/shopify", wait_until="networkidle")
-        
-        # Attendi che la tabella sia caricata e filtra tramite la casella "Cerca"
-        search_box = page.locator('input[type="search"]').first
-        search_box.wait_for(state="visible", timeout=10000)
-        search_box.fill(order_name)
-        page.wait_for_timeout(2000)
+            # 1. Vai su Ordini da Shopify
+            page.goto(f"{base_url}/shopify", wait_until="networkidle")
 
-        row = page.locator("tbody tr", has_text=order_name).first
-        if row.count() == 0:
-            print(f"Ordine {order_name} non ancora sincronizzato in Spedisci.online, riproverò al prossimo ciclo.")
-            continue
+            # Attendi che la tabella sia caricata e filtra tramite la casella "Cerca"
+            search_box = page.locator('input[type="search"]').first
+            search_box.wait_for(state="visible", timeout=10000)
+            search_box.fill(order_name)
+            page.wait_for_timeout(2000)
+
+            row = page.locator("tbody tr", has_text=order_name).first
+            if row.count() == 0:
+                print(f"Ordine {order_name} non ancora sincronizzato in Spedisci.online, riproverò al prossimo ciclo.")
+                continue
+
 
 
             # Spunta la checkbox della riga e clicca "Spedisci selezionati"
