@@ -100,7 +100,7 @@ def process_orders_browser(orders, s_headers):
 
 
 
-                        clean_order = order_name.replace("#", "").strip()
+            clean_order = order_name.replace("#", "").strip()
 
             # 1. Vai su Ordini da Shopify (se l'ordine è ancora da importare/spedire)
             page.goto(f"{base_url}/shopify", wait_until="networkidle")
