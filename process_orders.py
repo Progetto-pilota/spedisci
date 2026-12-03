@@ -90,7 +90,7 @@ def process_orders_browser(orders, s_headers):
         context = browser.new_context(accept_downloads=True)
         page = context.new_page()
 
-            login_spedisci(page)
+        login_spedisci(page)
 
         for order in orders:
             order_name = order.get("name", "") # es. "#1028"
