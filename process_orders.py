@@ -113,14 +113,23 @@ def process_orders_browser(orders, s_headers):
                 page.get_by_role("button", name="Spedisci selezionati").click()
                 page.wait_for_timeout(6000)
 
-            # 2. Vai nell'elenco Spedizioni per scaricare il PDF
+                       # 2. Vai nell'elenco Spedizioni per scaricare il PDF
             page.goto(f"{base_url}/spedizioni", wait_until="networkidle")
             page.wait_for_timeout(5000)
 
-            ship_row = page.locator("tr", has_text=clean_order).first
+            print("URL Spedizioni:", page.url)
+            target_frame = page
+            for f in page.frames:
+                if f.locator(f"text={clean_order}").count() > 0:
+                    target_frame = f
+                    break
+
+            ship_row = target_frame.locator("tr", has_text=clean_order).first
             if ship_row.count() == 0:
+                print("Testo Spedizioni:", page.inner_text("body")[:300].replace("\n", " "))
                 print(f"Spedizione per {order_name} non trovata né su Shopify né in Spedizioni, riproverò al prossimo ciclo.")
                 continue
+
 
             
 
