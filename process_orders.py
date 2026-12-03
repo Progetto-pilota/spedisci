@@ -96,11 +96,17 @@ def process_orders_browser(orders, s_headers):
             order_name = order.get("name", "")  # es. "#1028"
             print(f"Elaborazione ordine {order_name} via browser...")
 
-            # 1. Vai su Ordini da Shopify
+                       # 1. Vai su Ordini da Shopify
             page.goto(f"{base_url}/shopify", wait_until="networkidle")
+            try:
+                page.wait_for_selector("table tbody tr", timeout=10000)
+            except Exception:
+                pass
             page.wait_for_timeout(2000)
 
-            row = page.locator("tr", has_text=order_name).first
+            order_num = order_name.replace("#", "")
+            row = page.locator("table tbody tr", has_text=order_num).first
+
             if row.count() == 0:
                 print(f"Ordine {order_name} non ancora sincronizzato in Spedisci.online, riproverò al prossimo ciclo.")
                 continue
