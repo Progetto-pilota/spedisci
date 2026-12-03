@@ -5,8 +5,7 @@ import requests
 from playwright.sync_api import sync_playwright
 
 # Configurazione negozio e stampante
-SHOPIFY_SHOP = "miacaramiss.myshopify.com"
-
+SHOPIFY_SHOP = "://myshopify.com"
 SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
 
@@ -74,13 +73,15 @@ def tag_order(headers, order):
 
 def login_spedisci(page):
     base_url = f"https://{SPEDISCI_SUBDOMAIN}.spedisci.online"
-    page.goto(f"{base_url}/login", wait_until="networkidle")
-    if "/login" in page.url:
-        page.locator('input[type="text"], input[type="email"], input[name*="user"], input[name*="email"]').first.fill(SPEDISCI_USER)
+    page.goto(base_url, wait_until="networkidle")
+    print("Pagina iniziale:", page.url)
+    if page.locator('input[type="password"]').count() > 0:
+        page.locator('input[type="text"], input[type="email"]').first.fill(SPEDISCI_USER)
         page.locator('input[type="password"]').first.fill(SPEDISCI_PASS)
         page.locator('button[type="submit"], input[type="submit"]').first.click()
         page.wait_for_load_state("networkidle")
-    print("Login effettuato su Spedisci.online")
+        page.wait_for_timeout(2000)
+    print("Dopo login:", page.url)
 
 
 def process_orders_browser(orders, s_headers):
@@ -93,22 +94,24 @@ def process_orders_browser(orders, s_headers):
         login_spedisci(page)
 
         for order in orders:
-            order_name = order.get("name", "")  # es. "#1028"
+            order_name = order.get("name", "")
             print(f"Elaborazione ordine {order_name} via browser...")
 
-                       # 1. Vai su Ordini da Shopify
+            # 1. Vai su Ordini da Shopify
             page.goto(f"{base_url}/shopify", wait_until="networkidle")
-            try:
-                page.wait_for_selector("table tbody tr", timeout=10000)
-            except Exception:
-                pass
-            page.wait_for_timeout(2000)
+            if "/shopify" not in page.url:
+                page.get_by_text("Importa Ordini").first.click()
+                page.wait_for_timeout(1000)
+                page.get_by_text("Ordini Shopify").first.click()
+                page.wait_for_load_state("networkidle")
+
+            page.wait_for_timeout(3000)
+            print("URL pagina ordini:", page.url)
 
             order_num = order_name.replace("#", "")
-            row = page.locator("table tbody tr", has_text=order_num).first
-
+            row = page.locator("tr", has_text=order_num).first
             if row.count() == 0:
-                print(f"Ordine {order_name} non ancora sincronizzato in Spedisci.online, riproverò al prossimo ciclo.")
+                print(f"Ordine {order_name} non trovato. Righe visibili nella pagina:", page.locator("tr").count())
                 continue
 
             # Spunta la checkbox della riga e clicca "Spedisci selezionati"
@@ -118,9 +121,9 @@ def process_orders_browser(orders, s_headers):
 
             # 2. Vai nell'elenco Spedizioni per scaricare il PDF
             page.goto(f"{base_url}/spedizioni", wait_until="networkidle")
-            page.wait_for_timeout(2000)
+            page.wait_for_timeout(3000)
 
-            ship_row = page.locator("tr", has_text=order_name).first
+            ship_row = page.locator("tr", has_text=order_num).first
             if ship_row.count() == 0:
                 print(f"Spedizione per {order_name} non trovata in elenco Spedizioni.")
                 continue
@@ -136,7 +139,6 @@ def process_orders_browser(orders, s_headers):
                 with open(download.path(), "rb") as f:
                     pdf_bytes = f.read()
             except Exception:
-                # Se invece del download diretto apre una nuova scheda con il PDF
                 with context.expect_page(timeout=8000) as new_page_info:
                     print_btn.click()
                 pdf_page = new_page_info.value
