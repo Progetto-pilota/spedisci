@@ -12,14 +12,16 @@ jobs:
       - name: Scarica script dal progetto
         uses: actions/checkout@v4
 
-      - name: Installa requests
-        run: py -m pip install requests
+      - name: Installa dipendenze e browser Playwright
+        run: |
+          py -m pip install requests playwright
+          py -m playwright install chromium
 
       - name: Controlla ordini e stampa
         env:
           SHOPIFY_SHOP: ${{ secrets.SHOPIFY_SHOP }}
           SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
           SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
-          SPEDISCI_CLIENT_ID: ${{ secrets.SPEDISCI_CLIENT_ID }}
-          SPEDISCI_CLIENT_SECRET: ${{ secrets.SPEDISCI_CLIENT_SECRET }}
+          SPEDISCI_USER: ${{ secrets.SPEDISCI_USER }}
+          SPEDISCI_PASS: ${{ secrets.SPEDISCI_PASS }}
         run: py process_orders.py
