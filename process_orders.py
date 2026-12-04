@@ -10,7 +10,7 @@ SHOPIFY_SHOP = "miacaramiss.myshopify.com"
 SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
 
-SPEDISCI_SUBDOMAIN = "angel.spedisci.online"
+SPEDISCI_SUBDOMAIN = "angel"
 SPEDISCI_USER = os.environ.get("SPEDISCI_USER", "")
 SPEDISCI_PASSWORD = os.environ.get("SPEDISCI_PASSWORD", "")
 
