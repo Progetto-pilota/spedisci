@@ -105,7 +105,14 @@ def process_orders_browser(orders, s_headers):
             row = page.locator("tr", has_text=order_name).first
             if row.count() > 0:
                 row.locator('input[type="checkbox"]').first.check()
-                page.get_by_role("button", name="Spedisci selezionati").click()
+                spedisci_btn = page.locator('text="Spedisci selezionati"').first
+                if spedisci_btn.count() == 0:
+                    for f in page.frames:
+                        if f.locator('text="Spedisci selezionati"').count() > 0:
+                            spedisci_btn = f.locator('text="Spedisci selezionati"').first
+                            break
+                spedisci_btn.click()
+
                 page.wait_for_timeout(6000)
 
             # 2. Vai nell'elenco Spedizioni (/shippings) per scaricare il PDF
