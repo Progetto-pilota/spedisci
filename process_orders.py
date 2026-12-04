@@ -91,7 +91,7 @@ def process_orders_browser(orders, s_headers):
 
         page = context.new_page()
 
-                login_spedisci(page)
+        login_spedisci(page)
 
         # Se la sessione è scaduta e si trova su /login, accede automaticamente con i Secrets
         page.goto(f"{base_url}/shippings", wait_until="networkidle")
