@@ -11,8 +11,8 @@ SHOPIFY_CLIENT_ID = os.environ.get("SHOPIFY_CLIENT_ID", "")
 SHOPIFY_CLIENT_SECRET = os.environ.get("SHOPIFY_CLIENT_SECRET", "")
 
 SPEDISCI_SUBDOMAIN = "angel"
-SPEDISCI_USER = os.environ.get("SPEDISCI_USER", "mcmiss081@gmail.com")
-SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "3Nd3iSif")
+SPEDISCI_USER = os.environ.get("SPEDISCI_USER", "")
+SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "")
 
 PRINTER_NAME = "Xprinter XP-420B"
 SUMATRA_PATH = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
