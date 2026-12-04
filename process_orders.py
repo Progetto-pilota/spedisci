@@ -91,13 +91,7 @@ def process_orders_browser(orders, s_headers):
 
         page = context.new_page()
 
-        login_spedisci(page)
-
-        for order in orders:
-            order_name = order.get("name", "") # es. "#1028"
-            print(f"Elaborazione ordine {order_name} via browser...")
-
-
+                login_spedisci(page)
 
         # Se la sessione è scaduta e si trova su /login, accede automaticamente con i Secrets
         page.goto(f"{base_url}/shippings", wait_until="networkidle")
@@ -108,9 +102,10 @@ def process_orders_browser(orders, s_headers):
             page.wait_for_load_state("networkidle")
             page.wait_for_timeout(3000)
 
-
-
+        for order in orders:
+            order_name = order.get("name", "") # es. "#1028"
             clean_order = order_name.replace("#", "").strip()
+            print(f"Elaborazione ordine {order_name} via browser...")
 
             # 1. Vai su Ordini da Shopify (se l'ordine è ancora da importare/spedire)
             page.goto(f"{base_url}/shopify", wait_until="networkidle")
@@ -118,17 +113,14 @@ def process_orders_browser(orders, s_headers):
 
             row = page.locator("tr", has_text=order_name).first
             if row.count() > 0:
-                # Spunta la checkbox della riga e clicca "Spedisci selezionati"
                 row.locator('input[type="checkbox"]').first.check()
                 page.get_by_role("button", name="Spedisci selezionati").click()
                 page.wait_for_timeout(6000)
 
-                      # 2. Vai nell'elenco Spedizioni (/shippings) per scaricare il PDF
+            # 2. Vai nell'elenco Spedizioni (/shippings) per scaricare il PDF
             page.goto(f"{base_url}/shippings", wait_until="networkidle")
-            page.wait_for_timeout(4000)
+            page.wait_for_timeout(5000)
 
-
-            print("URL Spedizioni:", page.url)
             target_frame = page
             for f in page.frames:
                 if f.locator(f"text={clean_order}").count() > 0:
@@ -140,6 +132,7 @@ def process_orders_browser(orders, s_headers):
                 print("Testo Spedizioni:", page.inner_text("body")[:300].replace("\n", " "))
                 print(f"Spedizione per {order_name} non trovata né su Shopify né in Spedizioni, riproverò al prossimo ciclo.")
                 continue
+
 
 
             
