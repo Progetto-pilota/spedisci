@@ -104,13 +104,20 @@ def process_orders_browser(orders, s_headers):
 
             row = page.locator("tr", has_text=order_name).first
             if row.count() > 0:
-                row.locator('input[type="checkbox"]').first.check()
-                spedisci_btn = page.locator('text="Spedisci selezionati"').first
-                if spedisci_btn.count() == 0:
-                    for f in page.frames:
-                        if f.locator('text="Spedisci selezionati"').count() > 0:
-                            spedisci_btn = f.locator('text="Spedisci selezionati"').first
-                            break
+                checkbox = row.locator('input[type="checkbox"]').first
+                if checkbox.is_enabled():
+                    checkbox.check()
+                    spedisci_btn = page.locator('text="Spedisci selezionati"').first
+                    if spedisci_btn.count() == 0:
+                        for f in page.frames:
+                            if f.locator('text="Spedisci selezionati"').count() > 0:
+                                spedisci_btn = f.locator('text="Spedisci selezionati"').first
+                                break
+                    spedisci_btn.click()
+                    page.wait_for_timeout(6000)
+                else:
+                    print(f"Ordine {order_name} già importato (checkbox disabilitata), controllo direttamente in Spedizioni...")
+
                 spedisci_btn.click()
 
                 page.wait_for_timeout(6000)
