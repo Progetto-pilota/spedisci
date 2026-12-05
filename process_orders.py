@@ -181,7 +181,7 @@ def process_orders_browser(orders, s_headers):
                     pdf_bytes = resp.body()
                 pdf_page.close()
 
-                if pdf_bytes:
+            if pdf_bytes:
                 ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{clean_order}.pdf")
                 with open(ldv_path, "wb") as f_ldv:
                     f_ldv.write(pdf_bytes)
