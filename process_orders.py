@@ -17,6 +17,8 @@ SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "")
 PRINTER_NAME = "Xprinter XP-420B"
 SUMATRA_PATH = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
 
+ARCHIVE_DIR = r"C:\actions-runner\archivio_pdf"
+os.makedirs(ARCHIVE_DIR, exist_ok=True)
 
 def print_local(pdf_bytes):
     with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
@@ -179,9 +181,21 @@ def process_orders_browser(orders, s_headers):
                     pdf_bytes = resp.body()
                 pdf_page.close()
 
-            if pdf_bytes:
+                        if pdf_bytes:
+                ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{clean_order}.pdf")
+                with open(ldv_path, "wb") as f_ldv:
+                    f_ldv.write(pdf_bytes)
+
+                ord_path = os.path.join(ARCHIVE_DIR, f"ordine_{clean_order}.pdf")
+                righe = "".join(f"<li><b>{i.get('quantity',1)}x</b> {i.get('title','')}</li>" for i in order.get("line_items", []))
+                p_ord = browser.new_page()
+                p_ord.set_content(f"<html><body style='font-family:Arial'><h2>ORDINE #{clean_order}</h2><ul>{righe}</ul></body></html>")
+                p_ord.pdf(path=ord_path, width="100mm", height="150mm")
+                p_ord.close()
+
                 print_local(pdf_bytes)
                 tag_order(s_headers, order)
+
             else:
                 print(f"Impossibile scaricare il PDF per {order_name}")
 
