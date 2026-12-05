@@ -7,7 +7,7 @@ from tkinter import ttk, messagebox
 CARTELLA_PDF = os.getcwd()
 
 # Percorso SumatraPDF (su Windows). Se usi Linux/Mac vedi la nota sotto.
-SUMATRA_PATH = r"C:\Users\TuoUtente\AppData\Local\SumatraPDF\SumatraPDF.exe"
+SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
 
 def invia_in_stampa(percorso_file):
     if not os.path.exists(percorso_file):
