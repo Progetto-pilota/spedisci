@@ -15,8 +15,7 @@ SPEDISCI_USER = os.environ.get("SPEDISCI_USER", "")
 SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "")
 
 PRINTER_NAME = "Xprinter XP-420B"
-SUMATRA_PATH = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
-
+SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
 ARCHIVE_DIR = os.path.join(os.path.expanduser("~"), "Desktop", "archivio_pdf")
 os.makedirs(ARCHIVE_DIR, exist_ok=True)
 
