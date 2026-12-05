@@ -17,7 +17,7 @@ SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "")
 PRINTER_NAME = "Xprinter XP-420B"
 SUMATRA_PATH = r"C:\Program Files\SumatraPDF\SumatraPDF.exe"
 
-ARCHIVE_DIR = r"C:\actions-runner\archivio_pdf"
+ARCHIVE_DIR = os.path.join(os.path.expanduser("~"), "Desktop", "archivio_pdf")
 os.makedirs(ARCHIVE_DIR, exist_ok=True)
 
 def print_local(pdf_bytes):
