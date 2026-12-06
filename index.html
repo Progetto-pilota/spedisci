@@ -76,7 +76,8 @@ async function avvia(comando) {
   }
   mostra("⏳ Invio comando al runner in corso...", true);
   try {
-    const endpoint = window.location.protocol + "https://github.com" + repo + "/actions/workflows/pannello.yml/dispatches";
+    const endpoint = "https://" + "https://github.com";
+
     const res = await fetch(endpoint, {
       method: "POST",
       headers: {
