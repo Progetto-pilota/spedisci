@@ -76,15 +76,15 @@ async function avvia(comando) {
   }
   mostra("⏳ Invio comando al runner in corso...", true);
   try {
-    const res = await fetch(`https://github.com{repo}/actions/workflows/pannello.yml/dispatches`, {
+        const res = await fetch("https://api." + "https://github.com" + repo + "/actions/workflows/pannello.yml/dispatches", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${token}`,
-        "Accept": "application/vnd.github+json",
-        "Content-Type": "application/json"
+        "Accept": "application/vnd.github+json"
       },
       body: JSON.stringify({ ref: "main", inputs: { comando: comando } })
     });
+
     if (res.status === 204) {
       mostra("✅ Comando inviato! Il runner sul PC sta elaborando e stampando.", true);
     } else {
