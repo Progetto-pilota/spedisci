@@ -76,25 +76,27 @@ async function avvia(comando) {
   }
   mostra("⏳ Invio comando al runner in corso...", true);
   try {
-        const res = await fetch("https://api." + "https://github.com" + repo + "/actions/workflows/pannello.yml/dispatches", {
+    const endpoint = window.location.protocol + "https://github.com" + repo + "/actions/workflows/pannello.yml/dispatches";
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${token}`,
-        "Accept": "application/vnd.github+json"
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({ ref: "main", inputs: { comando: comando } })
     });
-
     if (res.status === 204) {
       mostra("✅ Comando inviato! Il runner sul PC sta elaborando e stampando.", true);
     } else {
-      const err = await res.json();
-      mostra("❌ Errore GitHub: " + (err.message || res.status), false);
+      const err = await res.json().catch(() => ({}));
+      mostra("❌ Errore GitHub (" + res.status + "): " + (err.message || "Controlla file pannello.yml o permessi token"), false);
     }
   } catch (e) {
     mostra("❌ Errore di rete: " + e.message, false);
   }
 }
+
 </script>
 </body>
 </html>
