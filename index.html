@@ -1,1 +1,92 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Pannello Ordini MiacaraMiss</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 25px; margin: 0; }
+  .box { max-width: 850px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+  .btn-batch { width: 100%; background: #dc3545; color: #fff; border: none; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-bottom: 15px; }
+  .btn-batch:hover { background: #c82333; }
+  input { width: 100%; padding: 10px; margin-bottom: 15px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid #eee; padding: 12px 8px; text-align: left; }
+  button { border: none; padding: 8px 12px; border-radius: 5px; color: #fff; cursor: pointer; font-weight: bold; margin-right: 5px; }
+  .b-all { background: #6f42c1; }
+  .b-ddt { background: #007bff; }
+  .b-ldv { background: #28a745; }
+  .status { background: #e9ecef; padding: 10px; border-radius: 5px; margin-bottom: 15px; display: none; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="top">
+    <h2 style="margin:0">📦 Gestione Ordini & Spedizioni</h2>
+    <button style="background:#333" onclick="caricaOrdini()">🔄 Aggiorna</button>
+  </div>
+  <div id="stato" class="status"></div>
+  <button class="btn-batch" onclick="inviaComando('batch', '')">🚀 Elabora Tutti i Nuovi Ordini (Genera LDV + Evadi + Stampa DDT e LDV)</button>
+  <input type="text" id="cerca" onkeyup="filtra()" placeholder="🔍 Cerca ordine o cliente...">
+  <table id="tabella">
+    <thead><tr><th>Ordine / Cliente</th><th>Azioni</th></tr></thead>
+    <tbody id="lista"><tr><td colspan="2">Caricamento ordini...</td></tr></tbody>
+  </table>
+</div>
+
+<script>
+const API = "http://127.0.0.1:5000";
+
+function mostraStato(testo) {
+  const s = document.getElementById("stato");
+  s.style.display = "block";
+  s.innerText = testo;
+}
+
+async function caricaOrdini() {
+  try {
+    const res = await fetch(API + "/orders");
+    const data = await res.json();
+    if (data.stato) mostraStato(data.stato);
+    const tbody = document.getElementById("lista");
+    tbody.innerHTML = "";
+    data.orders.forEach(o => {
+      const badge = o.evaso ? "<span style='color:green'>Evaso</span>" : "<span style='color:#d9534f'>Da evadere</span>";
+      const btnLdv = o.has_ldv ? `<button class="b-ldv" onclick="inviaComando('ldv','${o.id}')">🚚 LDV</button>` : "";
+      tbody.innerHTML += `<tr>
+        <td><b>#${o.id}</b> (${badge})<br><small style="color:#666">${o.cliente}</small></td>
+        <td>
+          <button class="b-all" onclick="inviaComando('all','${o.id}')">⚡ Evadi + DDT + LDV</button>
+          <button class="b-ddt" onclick="inviaComando('ddt','${o.id}')">📄 DDT</button>
+          ${btnLdv}
+        </td>
+      </tr>`;
+    });
+  } catch (e) {
+    mostraStato("⚠️ Motore locale non attivo: avvia motore.pyw sul Desktop.");
+  }
+}
+
+async function inviaComando(cmd, id) {
+  mostraStato("⏳ Comando inviato in esecuzione...");
+  await fetch(API + "/action", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cmd, id })
+  });
+  setTimeout(caricaOrdini, 2500);
+}
+
+function filtra() {
+  const q = document.getElementById("cerca").value.toUpperCase();
+  document.querySelectorAll("#lista tr").forEach(r => {
+    r.style.display = r.innerText.toUpperCase().includes(q) ? "" : "none";
+  });
+}
+
+caricaOrdini();
+setInterval(caricaOrdini, 8000);
+</script>
+</body>
+</html>
 
