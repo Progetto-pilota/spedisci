@@ -1,1 +1,26 @@
+name: Pannello Controllo Ordini
+
+on:
+  workflow_dispatch:
+    inputs:
+      comando:
+        description: 'Comando (nuovi oppure numero ordine da ristampare)'
+        required: true
+        default: 'nuovi'
+
+jobs:
+  esegui:
+    runs-on: self-hosted
+    env:
+      SHOPIFY_SHOP: ${{ secrets.SHOPIFY_SHOP }}
+      SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+      SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+      PRINTER_DDT: ${{ secrets.PRINTER_DDT }}
+      PRINTER_LDV: "Xprinter XP-420B"
+    steps:
+      - name: Scarica codice repository
+        uses: actions/checkout@v4
+
+      - name: Esegui comando dal pannello web
+        run: py pannello_runner.py "${{ github.event.inputs.comando }}"
 
