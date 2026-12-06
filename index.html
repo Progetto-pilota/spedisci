@@ -1,1 +1,101 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pannello Ordini MiacaraMiss</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 20px; margin: 0; }
+  .card { max-width: 520px; margin: 30px auto; background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  h2 { margin-top: 0; text-align: center; }
+  input { width: 100%; padding: 12px; margin: 8px 0 14px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+  button { width: 100%; padding: 14px; border: none; border-radius: 6px; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 12px; }
+  .btn-main { background: #dc3545; }
+  .btn-main:hover { background: #c82333; }
+  .btn-sub { background: #6f42c1; }
+  .btn-sub:hover { background: #5a32a3; }
+  .msg { padding: 12px; border-radius: 6px; margin-bottom: 15px; display: none; text-align: center; font-weight: bold; }
+  .ok { background: #d4edda; color: #155724; }
+  .err { background: #f8d7da; color: #721c24; }
+  details { margin-top: 15px; font-size: 13px; color: #555; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>📦 Controllo Ordini & Stampe</h2>
+  <div id="msg" class="msg"></div>
+
+  <button class="btn-main" onclick="avvia('nuovi')">🚀 Elabora Nuovi Ordini (LDV + Evadi + DDT)</button>
+
+  <hr style="border:0; border-top:1px solid #eee; margin:20px 0;">
+
+  <label><b>Singolo Ordine (Evasione + DDT + LDV):</b></label>
+  <input type="text" id="ordine" placeholder="Es. 1030">
+  <button class="btn-sub" onclick="avviaSingolo()">⚡ Evadi e Stampa Ordine</button>
+
+  <details id="cfgBox">
+    <summary style="cursor:pointer">⚙️ Configurazione GitHub (salvata nel browser)</summary>
+    <input type="text" id="repo" placeholder="Repository (es. utente/spedisci)">
+    <input type="password" id="token" placeholder="GitHub Token (ghp_...)">
+    <button style="background:#333; padding:10px; font-size:14px;" onclick="salvaCfg()">Salva Impostazioni</button>
+  </details>
+</div>
+
+<script>
+document.getElementById("repo").value = localStorage.getItem("gh_repo") || "";
+document.getElementById("token").value = localStorage.getItem("gh_token") || "";
+if (!localStorage.getItem("gh_repo") || !localStorage.getItem("gh_token")) {
+  document.getElementById("cfgBox").open = true;
+}
+
+function salvaCfg() {
+  localStorage.setItem("gh_repo", document.getElementById("repo").value.trim());
+  localStorage.setItem("gh_token", document.getElementById("token").value.trim());
+  mostra("Impostazioni salvate!", true);
+}
+
+function mostra(testo, ok) {
+  const m = document.getElementById("msg");
+  m.className = "msg " + (ok ? "ok" : "err");
+  m.innerText = testo;
+  m.style.display = "block";
+}
+
+function avviaSingolo() {
+  const num = document.getElementById("ordine").value.trim();
+  if (!num) return mostra("Inserisci un numero d'ordine!", false);
+  avvia(num);
+}
+
+async function avvia(comando) {
+  const repo = localStorage.getItem("gh_repo");
+  const token = localStorage.getItem("gh_token");
+  if (!repo || !token) {
+    document.getElementById("cfgBox").open = true;
+    return mostra("Inserisci prima Repository e GitHub Token qui sotto.", false);
+  }
+  mostra("⏳ Invio comando al runner in corso...", true);
+  try {
+    const res = await fetch(`https://github.com{repo}/actions/workflows/pannello.yml/dispatches`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ ref: "main", inputs: { comando: comando } })
+    });
+    if (res.status === 204) {
+      mostra("✅ Comando inviato! Il runner sul PC sta elaborando e stampando.", true);
+    } else {
+      const err = await res.json();
+      mostra("❌ Errore GitHub: " + (err.message || res.status), false);
+    }
+  } catch (e) {
+    mostra("❌ Errore di rete: " + e.message, false);
+  }
+}
+</script>
+</body>
+</html>
 
