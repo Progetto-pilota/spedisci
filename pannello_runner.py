@@ -12,7 +12,8 @@ PRINTER_LDV = os.environ.get("PRINTER_LDV", "Xprinter XP-420B")
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
 ARCHIVE_DIR = os.path.join(os.path.expanduser("~"), "Desktop", "archivio_pdf")
 os.makedirs(ARCHIVE_DIR, exist_ok=True)
-BASE_URL = "https://" + SHOPIFY_SHOP
+BASE_URL = "https://" + SHOPIFY_SHOP.replace("https://", "").replace("http://", "").replace("https//", "").strip("/")
+
 
 
 def get_token():
