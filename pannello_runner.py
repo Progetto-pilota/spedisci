@@ -144,21 +144,28 @@ def parse_tiktok_row(row):
     citta = dest_lines[2] if len(dest_lines) > 2 else ""
     tel = dest_lines[3] if len(dest_lines) > 3 else ""
 
-    chk = row.locator('input[type="checkbox"]').first
-    chk_attiva = chk.count() > 0 and chk.is_enabled()
-
     trk, corr = "", ""
-    if tds.count() >= 8:
-        col_sped = tds.nth(7).inner_text().strip()
-        m_trk = re.search(r'\b([A-Z0-9]{8,25})\b', col_sped)
-        if m_trk:
-            trk = m_trk.group(1)
+    # Cerca il tracking in tutte le celle della riga (evita l'indice fisso nth(7))
+    for i in range(tds.count()):
+        cella = tds.nth(i).inner_text().strip()
+        # Esclude l'ID ordine TikTok (15-22 cifre) e cerca codici tracking alfanumerici
+        for token in re.findall(r'\b([A-Z0-9]{8,25})\b', cella):
+            if token != cid and not token.isdigit():
+                trk = token
+                break
+        if trk:
+            break
+
     for c_name in ["GLS", "BRT", "SDA", "POSTE", "DHL", "UPS", "INPOST"]:
         if c_name.lower() in txt.lower():
             corr = c_name
             break
 
-    evaso = bool(trk) or not chk_attiva
+    # Verifica lo stato leggendo parole chiave reali o presenza tracking/PDF
+    txt_low = txt.lower()
+    stato_evaso_testo = any(w in txt_low for w in ["spedito", "evaso", "etichetta creata", "in transito", "consegnato"])
+    evaso = bool(trk) or stato_evaso_testo or os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
+
     if trk and cid:
         with open(os.path.join(ARCHIVE_DIR, f"track_{cid}.txt"), "w", encoding="utf-8") as f:
             f.write(f"{trk}|{corr}")
@@ -168,9 +175,10 @@ def parse_tiktok_row(row):
         "citta": citta, "tel": tel, "totale": tot_str, "data": data_str,
         "items": [("1", "Articolo TikTok Shop")],
         "da_spedire": not evaso,
-        "ldv_creata": evaso or os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")),
+        "ldv_creata": evaso,
         "evaso": evaso, "tracking": trk, "corriere": corr
     }
+
 
 
 def scarica_ldv_da_shippings(page, context, cid, cognome):
