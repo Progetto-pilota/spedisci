@@ -1,18 +1,36 @@
 name: Pannello Controllo Ordini
 
+name: Pannello Controllo Ordini
+
 on:
+  workflow_dispatch:
+    inputs:
+      comando:
+        description: 'nuovi oppure numero ordine'
+        required: true
+        default: 'nuovi'
+
 concurrency:
   group: pannello-ordini
   cancel-in-progress: true
 
+jobs:
+name: Pannello Controllo Ordini
+
+on:
   workflow_dispatch:
     inputs:
       comando:
-        description: 'Comando (nuovi oppure numero ordine da ristampare)'
+        description: 'nuovi oppure numero ordine'
         required: true
         default: 'nuovi'
 
+concurrency:
+  group: pannello-ordini
+  cancel-in-progress: true
+
 jobs:
+
   esegui:
     runs-on: self-hosted
     env:
