@@ -289,7 +289,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                 if "/login" not in page.url:
                  prepara_e_importa_tiktok(page)
                  righe_tt = page.locator("table tbody tr")
-                    da_spedire_tt = []
+                 da_spedire_tt = []
                     spuntati_tt = 0
                     visti = set()
                     for idx in range(righe_tt.count()):
