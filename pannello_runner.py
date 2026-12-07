@@ -283,31 +283,22 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                     cognome = ((o.get("shipping_address") or {}).get("last_name") or "").strip()
                     scarica_ldv_da_shippings(page, context, cid, cognome)
 
-            if not target_singolo or isinstance(target_singolo, str):
+                        if not target_singolo or isinstance(target_singolo, str):
                 page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                 if "/login" not in page.url:
                     imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa")').first
                     if imp_btn.count() > 0:
                         imp_btn.click()
                         page.wait_for_timeout(2000)
-    # Se dopo aver cliccato "Importa" si apre una finestra di conferma, clicca anche su quella
                         conf_imp = page.locator('.modal button:has-text("Importa"), .modal button:has-text("Conferma"), .swal2-confirm, button:has-text("Avvia"), button:has-text("Sincronizza")').first
-                    if conf_imp.count() > 0 and conf_imp.is_visible():
-                        conf_imp.click()
-    # Attende il completamento dell'importazione da TikTok (8 secondi + networkidle)
+                        if conf_imp.count() > 0 and conf_imp.is_visible():
+                            conf_imp.click()
                         page.wait_for_timeout(8000)
-                    try:
-                        page.wait_for_load_state("networkidle", timeout=10000)
-                    except Exception:
-                        pass
+                        try:
+                            page.wait_for_load_state("networkidle", timeout=10000)
+                        except Exception:
+                            pass
 
-
-
-
-
-
-
-                    
                     page.wait_for_timeout(2000)
 
                     righe_tt = page.locator("table tbody tr").filter(has=page.locator('input[type="checkbox"]'))
@@ -370,6 +361,49 @@ def elabora_tutto(orders_shopify, target_singolo=None):
 
     return tiktok_elaborati
 
+
+def aggiorna_stato_web(orders_shopify):
+    gh_token = os.environ.get("GITHUB_TOKEN", "")
+    if not gh_token:
+        return
+
+    lista_tt = []
+    if os.path.exists(PROFILE_DIR):
+        try:
+            with sync_playwright() as p:
+                context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
+                page = context.pages[0] if context.pages else context.new_page()
+                page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+                if "/login" in page.url:
+                    mostra_popup("Spedisci.online disconnesso: rinnova la sessione Edge per vedere TikTok!")
+                else:
+                    imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa")').first
+                    if imp_btn.count() > 0:
+                        imp_btn.click()
+                        page.wait_for_timeout(2000)
+                        conf_imp = page.locator('.modal button:has-text("Importa"), .modal button:has-text("Conferma"), .swal2-confirm, button:has-text("Avvia"), button:has-text("Sincronizza")').first
+                        if conf_imp.count() > 0 and conf_imp.is_visible():
+                            conf_imp.click()
+                        page.wait_for_timeout(8000)
+                        try:
+                            page.wait_for_load_state("networkidle", timeout=10000)
+                        except Exception:
+                            pass
+                    page.wait_for_timeout(2000)
+                    righe_tt = page.locator("table tbody tr")
+                    for idx in range(min(righe_tt.count(), 30)):
+                        info = parse_tiktok_row(righe_tt.nth(idx))
+                        if info["id"]:
+                            tf = os.path.join(ARCHIVE_DIR, f"track_{info['id']}.txt")
+                            if not info["tracking"] and os.path.exists(tf):
+                                d = open(tf, encoding="utf-8").read().split("|")
+                                info["tracking"], info["corriere"] = d[0], (d[1] if len(d) > 1 else "")
+                            lista_tt.append(info)
+                context.close()
+        except Exception as e:
+            print(f"Sync TikTok: {e}")
+
+    lista_shop = []
 
 def aggiorna_stato_web(orders_shopify):
     gh_token = os.environ.get("GITHUB_TOKEN", "")
