@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; }
   body { font-family: Arial, sans-serif; background: #eef1f5; padding: 24px; margin: 0; font-size: 16px; color: #222; }
-  .layout { max-width: 1440px; margin: 0 auto; display: flex; gap: 24px; align-items: flex-start; }
+  .layout { max-width: 1460px; margin: 0 auto; display: flex; gap: 24px; align-items: flex-start; }
   .col-left { flex: 1; min-width: 0; }
   .col-right { width: 400px; flex-shrink: 0; position: sticky; top: 24px; }
   .card { background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
@@ -33,6 +33,8 @@
   .badge { padding: 6px 12px; border-radius: 14px; font-size: 14px; font-weight: bold; display: inline-block; }
   .b-ok { background: #d4edda; color: #155724; }
   .b-wait { background: #fff3cd; color: #856404; }
+  .src-shop { background: #e6f4ea; color: #137333; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
+  .src-tt { background: #111; color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
   .trk-box { margin-top: 7px; font-size: 14px; background: #eef2ff; padding: 6px 10px; border-radius: 6px; display: inline-block; color: #1e3a8a; }
   details { margin-top: 18px; font-size: 14px; color: #555; }
   @media (max-width: 960px) {
@@ -46,7 +48,7 @@
 <div class="layout">
   <div class="col-left card">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <h2 style="margin:0;">📋 Elenco Ultimi Ordini</h2>
+      <h2 style="margin:0;">📋 Elenco Ultimi Ordini (Shopify + TikTok)</h2>
       <button class="btn-sync" onclick="avvia('aggiorna')">🔄 Aggiorna Elenco & Tracking</button>
     </div>
     <div id="listaOrdini" style="margin-top:12px; overflow-x:auto;">Caricamento elenco ordini...</div>
@@ -56,12 +58,12 @@
     <h2 style="text-align:center;">📦 Controllo & Stampe</h2>
     <div id="msg" class="msg"></div>
 
-    <button class="btn-main" onclick="avvia('nuovi')">🚀 Elabora Nuovi Ordini<br><span style="font-size:13px; font-weight:normal;">(LDV + Evadi + DDT)</span></button>
+    <button class="btn-main" onclick="avvia('nuovi')">🚀 Elabora Nuovi Ordini<br><span style="font-size:13px; font-weight:normal;">(Shopify + TikTok: LDV + DDT)</span></button>
 
     <hr style="border:0; border-top:1px solid #eee; margin:22px 0;">
 
-    <label style="font-size:16px;"><b>Singolo Ordine (Evasione + DDT + LDV):</b></label>
-    <input type="text" id="ordine" placeholder="Es. 1030">
+    <label style="font-size:16px;"><b>Singolo Ordine (Shopify o TikTok):</b></label>
+    <input type="text" id="ordine" placeholder="Es. 1030 oppure 577008503584843657">
     <button class="btn-sub" onclick="avviaSingolo()">⚡ Evadi e Stampa Ordine</button>
 
     <details id="cfgBox">
@@ -108,7 +110,7 @@ async function caricaElenco() {
   try {
     const res = await fetch("stato_ordini.json?t=" + Date.now());
     if (!res.ok) {
-      box.innerHTML = "<p style='color:#777'>Premi <b>Aggiorna Elenco</b> per sincronizzare gli ordini da Shopify.</p>";
+      box.innerHTML = "<p style='color:#777'>Premi <b>Aggiorna Elenco</b> per sincronizzare gli ordini.</p>";
       return;
     }
     const decoded = await res.json();
@@ -120,6 +122,9 @@ async function caricaElenco() {
     let html = "<table><tr><th>Ordine</th><th>Cliente & Totale</th><th>Stato LDV & Tracking</th><th>Azione</th></tr>";
     for (const o of ordiniCache) {
       const pronto = o.ldv_creata || o.evaso;
+      const srcBadge = o.canale === "TikTok"
+        ? `<span class="src-tt">TikTok</span>`
+        : `<span class="src-shop">Shopify</span>`;
       const trkHtml = o.tracking
         ? `<br><div class="trk-box">🚚 ${o.corriere ? o.corriere + ": " : ""}<b>${o.tracking}</b> <a href="#" onclick="navigator.clipboard.writeText('${o.tracking}'); mostra('📋 Tracking ${o.tracking} copiato!', 'ok'); return false;" title="Copia tracking" style="margin-left:6px; text-decoration:none;">📋</a></div>`
         : "";
@@ -127,7 +132,7 @@ async function caricaElenco() {
         ? `<span class="badge b-ok">✅ Ordine già evaso (LDV OK)</span>${trkHtml}`
         : `<span class="badge b-wait">⏳ Da elaborare</span>${trkHtml}`;
       html += `<tr>
-        <td><b style="font-size:18px;">#${o.id}</b><br><span style="color:#666; font-size:14px;">${o.data || ""}</span></td>
+        <td><b style="font-size:17px;">#${o.id}</b> ${srcBadge}<br><span style="color:#666; font-size:14px;">${o.data || ""}</span></td>
         <td><b>${o.cliente || "-"}</b><br><span style="color:#555; font-size:15px;">${o.totale || ""}</span></td>
         <td>${badge}</td>
         <td><button class="btn-row" onclick="avvia('${o.id}')">🖨️ Ristampa</button></td>
@@ -168,12 +173,12 @@ async function avvia(comando) {
     });
     if (res.status === 204) {
       if (comando === "aggiorna") {
-        mostra("🔄 Sincronizzazione elenco e tracking avviata! Attendi 10 secondi...", "ok");
+        mostra("🔄 Sincronizzazione elenco Shopify + TikTok avviata! Attendi 12 secondi...", "ok");
       } else {
-        mostra("✅ Comando inviato! Il runner sul PC sta elaborando e stampando.", "ok");
+        mostra("✅ Comando inviato! Il runner sul PC sta elaborando Shopify + TikTok.", "ok");
       }
-      setTimeout(caricaElenco, 10000);
-      setTimeout(caricaElenco, 22000);
+      setTimeout(caricaElenco, 12000);
+      setTimeout(caricaElenco, 25000);
     } else {
       const err = await res.json().catch(() => ({}));
       mostra("❌ Errore GitHub (" + res.status + "): " + (err.message || "Controlla permessi token"), "err");
