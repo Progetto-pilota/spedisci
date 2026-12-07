@@ -91,23 +91,15 @@ function avviaSingolo() {
 }
 
 async function caricaElenco() {
-  const token = localStorage.getItem("gh_token");
   const box = document.getElementById("listaOrdini");
-  if (!token) {
-    box.innerHTML = "<p style='color:#777'>Inserisci il GitHub Token nelle impostazioni qui sotto per vedere l'elenco ordini.</p>";
-    return;
-  }
   try {
-    const res = await fetch(API_STATO + "?t=" + Date.now(), {
-      headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" }
-    });
+    const res = await fetch("stato_ordini.json?t=" + Date.now());
     if (!res.ok) {
       box.innerHTML = "<p style='color:#777'>Premi <b>Aggiorna Elenco</b> per sincronizzare gli ordini da Shopify.</p>";
       return;
     }
-    const json = await res.json();
-    const decoded = JSON.parse(decodeURIComponent(escape(atob(json.content.replace(/\n/g, "")))));
-    ordiniCache = decoded.orders || [];
+    const decoded = await res.json();
+
     if (!ordiniCache.length) {
       box.innerHTML = "<p style='color:#777'>Nessun ordine trovato.</p>";
       return;
