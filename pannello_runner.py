@@ -73,10 +73,10 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
         if os.path.exists(ldv_path):
             if solo_uno:
                 mostra_popup(f"LDV già creata per l'ordine #{cid}. Avvio solo la ristampa!")
-        else:
+                else:
             da_creare.append(o)
 
-        if da_creare:
+    if da_creare:
         with sync_playwright() as p:
             context = p.chromium.launch_persistent_context(r"C:\actions-runner\spedisci_profilo", headless=True, accept_downloads=True)
             page = context.pages[0] if context.pages else context.new_page()
