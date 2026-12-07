@@ -77,7 +77,7 @@ async function avvia(comando) {
   mostra("⏳ Invio comando al runner in corso...", true);
   try {
     const dominio = String.fromCharCode(97,112,105) + ".github.com";
-    const endpoint = "//" + dominio + "/repos/Progetto-pilota/spedisci/actions/workflows/pannello.yml/dispatches";
+    
 
 
     const res = await fetch(endpoint, {
