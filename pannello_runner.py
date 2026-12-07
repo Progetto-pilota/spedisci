@@ -81,7 +81,7 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
           context = p.chromium.launch_persistent_context(r"C:\actions-runner\spedisci_profilo", headless=True, accept_downloads=True)
           page = context.pages[0] if context.pages else context.new_page()
 
-        page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
+          page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
             if "/login" in page.url:
                 mostra_popup("Spedisci.online disconnesso (sessione aperta altrove o 2FA scaduto)!")
                 context.close()
