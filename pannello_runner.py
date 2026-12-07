@@ -58,6 +58,48 @@ def evadi_ordine(oid_num, tracking="", corriere=""):
             res = requests.post(f"{BASE_SHOPIFY}/admin/api/2025-01/fulfillments.json", headers=h, json={"fulfillment": payload}, timeout=15)
             print(f"Evasione Shopify {oid_num} (Track: {tracking}): {res.status_code}")
 
+def aggiorna_stato_web(orders_list):
+    gh_token = os.environ.get("GITHUB_TOKEN", "")
+    if not gh_token:
+        return
+    lista = []
+    for o in orders_list[:25]:
+        cid = o.get("name", "").replace("#", "").strip()
+        c = o.get("shipping_address") or o.get("billing_address") or {}
+        cli = f"{c.get('first_name','')} {c.get('last_name','')}".strip()
+        ldv_ok = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
+        trk = ""
+        tf = os.path.join(ARCHIVE_DIR, f"track_{cid}.txt")
+        if os.path.exists(tf):
+            trk = open(tf, encoding="utf-8").read().split("|")[0]
+        if not trk:
+            for fl in o.get("fulfillments", []):
+                if fl.get("tracking_number"):
+                    trk = fl.get("tracking_number")
+                    break
+        lista.append({
+            "id": cid,
+            "cliente": cli,
+            "totale": f"{o.get('total_price','')} {o.get('currency','EUR')}",
+            "data": (o.get("created_at") or "")[:10],
+            "ldv_creata": ldv_ok,
+            "evaso": o.get("fulfillment_status") == "fulfilled",
+            "tracking": trk
+        })
+    api_url = base64.b64decode("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9Qcm9nZXR0by1waWxvdGEvc3BlZGlzY2kvY29udGVudHMvc3RhdG9fb3JkaW5pLmpzb24=").decode()
+    hdr = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
+    sha = None
+    g = requests.get(api_url, headers=hdr, timeout=15)
+    if g.status_code == 200:
+        sha = g.json().get("sha")
+    content_b64 = base64.b64encode(__import__("json").dumps({"orders": lista}, ensure_ascii=False).encode("utf-8")).decode("utf-8")
+    body = {"message": "Aggiorna stato ordini", "content": content_b64}
+    if sha:
+        body["sha"] = sha
+    requests.put(api_url, headers=hdr, json=body, timeout=15)
+
+
+
 
 def crea_e_stampa_ddt(order, clean_id):
     path = os.path.join(ARCHIVE_DIR, f"ordine_{clean_id}.pdf")
@@ -224,13 +266,21 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
 comando = sys.argv[1].strip() if len(sys.argv) > 1 else "nuovi"
 orders = get_orders()
 
-if comando == "nuovi":
+if comando == "aggiorna":
+    aggiorna_stato_web(orders)
+    print("Elenco ordini aggiornato sul pannello web.")
+elif comando == "nuovi":
     nuovi = [o for o in orders if not o.get("fulfillment_status") and not o.get("cancelled_at")]
-    genera_o_recupera_ldv(nuovi, solo_uno=False)
+    if not nuovi:
+        mostra_popup("Ordini già evasi — nessuna nuova LDV da creare!")
+    else:
+        genera_o_recupera_ldv(nuovi, solo_uno=False)
+    aggiorna_stato_web(get_orders())
     print(f"Elaborati {len(nuovi)} nuovi ordini.")
 else:
     cid = comando.replace("#", "").strip()
     target = next((o for o in orders if o.get("name", "").replace("#", "").strip() == cid), None)
     if target:
         genera_o_recupera_ldv([target], solo_uno=True)
+        aggiorna_stato_web(get_orders())
         print(f"Ordine #{cid} completato.")
