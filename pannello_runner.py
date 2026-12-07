@@ -299,7 +299,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                     try:
                         page.wait_for_load_state("networkidle", timeout=10000)
                     except Exception:
-        pass
+                        pass
 
 
 
