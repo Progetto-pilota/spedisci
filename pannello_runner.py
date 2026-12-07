@@ -315,13 +315,20 @@ def aggiorna_stato_web(orders_shopify):
             with sync_playwright() as p:
                 context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
                 page = context.pages[0] if context.pages else context.new_page()
-                page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                if "/login" not in page.url:
-                    try:
-                        page.wait_for_selector("table tbody tr", timeout=10000)
-                    except Exception:
-                        pass
-                    page.wait_for_timeout(2000)
+                             page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+             if "/login" in page.url:
+                 mostra_popup("Spedisci.online disconnesso: rinnova la sessione Edge per vedere TikTok!")
+             else:
+                 imp_btn = page.locator('button:has-text("Importa")').first
+                 if imp_btn.count() > 0:
+                     imp_btn.click()
+                     page.wait_for_timeout(4000)
+                 try:
+                     page.wait_for_selector("table tbody tr", timeout=12000)
+                 except Exception:
+                     pass
+                 page.wait_for_timeout(2000)
+
                     righe_tt = page.locator("table tbody tr").filter(has=page.locator('input[type="checkbox"]'))
                     for idx in range(min(righe_tt.count(), 20)):
                         info = parse_tiktok_row(righe_tt.nth(idx))
