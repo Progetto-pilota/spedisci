@@ -57,7 +57,7 @@ def evadi_ordine(oid_num, tracking="", corriere=""):
                     payload["tracking_info"]["company"] = corriere
             res = requests.post(f"{BASE_SHOPIFY}/admin/api/2025-01/fulfillments.json", headers=h, json={"fulfillment": payload}, timeout=15)
             print(f"Evasione Shopify {oid_num} (Track: {tracking}): {res.status_code}")
-def stampa_ddt_tiktok_seller(page, context, cid):
+            def stampa_ddt_tiktok_seller(page, context, cid):
     ddt_pdf = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.pdf")
     if not os.path.exists(ddt_pdf):
         for tab in ["to_ship", "shipped"]:
@@ -117,7 +117,7 @@ def crea_e_stampa_ddt(order, clean_id):
     tel = c.get("phone") or order.get("phone") or ""
     items = [(i.get("quantity", 1), i.get("title", "")) for i in order.get("line_items", [])]
     crea_e_stampa_ddt_dati(clean_id, "SHOPIFY", nome, ind, citta, tel, items)
-def parse_tiktok_row(row):
+    def parse_tiktok_row(row):
     txt = row.inner_text()
     m_id = re.search(r'\b(\d{15,22})\b', txt)
     cid = m_id.group(1) if m_id else ""
@@ -202,7 +202,7 @@ def scarica_ldv_da_shippings(page, context, cid, cognome):
                                 f.write(resp.body())
                             return True
     return False
-def elabora_tutto(orders_shopify, target_singolo=None):
+    def elabora_tutto(orders_shopify, target_singolo=None):
     nuovi_shop = [o for o in orders_shopify if not o.get("fulfillment_status") and not o.get("cancelled_at")]
     tiktok_elaborati = []
 
@@ -243,14 +243,14 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                     cid = o.get("name", "").replace("#", "").strip()
                     cognome = ((o.get("shipping_address") or {}).get("last_name") or "").strip()
                     scarica_ldv_da_shippings(page, context, cid, cognome)
-            if not target_singolo or isinstance(target_singolo, str):
+                    if not target_singolo or isinstance(target_singolo, str):
                 page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                 page.wait_for_timeout(3000)
                 if "/login" not in page.url:
-                    imp_btn = page.locator('button:has-text("Importa"), input[value*="Importa"], a:has-text("Importa")').first
+                    imp_btn = page.locator('button:has-text("Importa")').first
                     if imp_btn.count() > 0:
-                        imp_btn.click()
-                        page.wait_for_timeout(8000)
+                        imp_btn.click(force=True)
+                        page.wait_for_timeout(10000)
                         try:
                             page.wait_for_load_state("networkidle", timeout=10000)
                         except Exception:
@@ -319,7 +319,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
         evadi_ordine(o["id"], trk, corr)
 
     return tiktok_elaborati
-def aggiorna_stato_web(orders_shopify):
+    def aggiorna_stato_web(orders_shopify):
     gh_token = os.environ.get("GITHUB_TOKEN", "")
     if not gh_token:
         return
@@ -336,10 +336,10 @@ def aggiorna_stato_web(orders_shopify):
                 if "/login" in page.url:
                     mostra_popup("Spedisci.online disconnesso: rinnova la sessione Edge per vedere TikTok!")
                 else:
-                    imp_btn = page.locator('button:has-text("Importa"), input[value*="Importa"], a:has-text("Importa")').first
+                    imp_btn = page.locator('button:has-text("Importa")').first
                     if imp_btn.count() > 0:
-                        imp_btn.click()
-                        page.wait_for_timeout(8000)
+                        imp_btn.click(force=True)
+                        page.wait_for_timeout(10000)
                         try:
                             page.wait_for_load_state("networkidle", timeout=10000)
                         except Exception:
@@ -354,7 +354,7 @@ def aggiorna_stato_web(orders_shopify):
                                 d = open(tf, encoding="utf-8").read().split("|")
                                 info["tracking"], info["corriere"] = d[0], (d[1] if len(d) > 1 else "")
                             lista_tt.append(info)
-                            if len(lista_tt) >= 25:
+                            if len(lista_tt) >= 30:
                                 break
                 context.close()
         except Exception as e:
@@ -386,13 +386,15 @@ def aggiorna_stato_web(orders_shopify):
             "tracking": trk, "corriere": corr
         })
 
+    tutti_ordini = sorted(lista_tt + lista_shop, key=lambda x: 1 if (x.get("ldv_creata") or x.get("evaso")) else 0)
+
     api_url = base64.b64decode("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9Qcm9nZXR0by1waWxvdGEvc3BlZGlzY2kvY29udGVudHMvc3RhdG9fb3JkaW5pLmpzb24=").decode()
     hdr = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
     sha = None
     g = requests.get(api_url, headers=hdr, timeout=15)
     if g.status_code == 200:
         sha = g.json().get("sha")
-    content_b64 = base64.b64encode(json.dumps({"orders": lista_tt + lista_shop}, ensure_ascii=False, indent=2).encode("utf-8")).decode()
+    content_b64 = base64.b64encode(json.dumps({"orders": tutti_ordini}, ensure_ascii=False, indent=2).encode("utf-8")).decode()
     payload = {"message": "Aggiornamento elenco ordini Shopify + TikTok", "content": content_b64}
     if sha:
         payload["sha"] = sha
