@@ -1,17 +1,6 @@
 {
   "orders": [
     {
-      "id": "1032",
-      "canale": "Shopify",
-      "cliente": "Nicole Marini",
-      "totale": "19.50 EUR",
-      "data": "2026-12-07",
-      "ldv_creata": false,
-      "evaso": false,
-      "tracking": "",
-      "corriere": ""
-    },
-    {
       "id": "1027",
       "canale": "Shopify",
       "cliente": "",
@@ -19,6 +8,17 @@
       "data": "2026-11-30",
       "ldv_creata": false,
       "evaso": false,
+      "tracking": "",
+      "corriere": ""
+    },
+    {
+      "id": "1032",
+      "canale": "Shopify",
+      "cliente": "Nicole Marini",
+      "totale": "19.50 EUR",
+      "data": "2026-12-07",
+      "ldv_creata": false,
+      "evaso": true,
       "tracking": "",
       "corriere": ""
     },
