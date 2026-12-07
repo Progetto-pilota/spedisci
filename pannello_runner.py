@@ -107,7 +107,7 @@ def stampa_ddt_tiktok_seller(page, context, cid):
                         pdf_page.close()
                     except Exception:
                         # Fallback se TikTok lo scarica direttamente invece di aprirlo in una nuova scheda
-                        pass
+                            pass
                 break
 
     if os.path.exists(ddt_pdf) and PRINTER_DDT:
