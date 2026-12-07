@@ -73,7 +73,7 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
         if os.path.exists(ldv_path):
             if solo_uno:
                 mostra_popup(f"LDV già creata per l'ordine #{cid}. Avvio solo la ristampa!")
-                else:
+            else:
             da_creare.append(o)
 
     if da_creare:
