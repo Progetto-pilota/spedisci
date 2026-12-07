@@ -460,7 +460,8 @@ def scarica_ldv_da_shippings(page, context, cid, cognome):
     return False
 # --- FLUSSO PRINCIPALE DI ELABORAZIONE ---
 def elabora_spedizioni(orders_shopify, target_singolo=None):
-    nuovi_shop = [o for o in orders_shopify if not o.get("fulfillment_status") and not o.get("cancelled_at")]
+    nuovi_shop = [o for o in orders_shopify if o.get("fulfillment_status") != "fulfilled" and not o.get("cancelled_at")]
+    print(f"[SHOPIFY] Nuovi ordini da evadere trovati: {[o.get('name') for o in nuovi_shop]}")
     tiktok_elaborati = []
 
     if os.path.exists(PROFILE_DIR):
