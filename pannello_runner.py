@@ -311,13 +311,13 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                                 spuntati_tt += 1
                                 da_spedire_tt.append(info)
 
-                    if spuntati_tt > 0:
-                        btn_tt = page.locator('button:has-text("Spedisci selezionati"), a:has-text("Spedisci selezionati")').first
+                        if spuntati_tt > 0:
+                            btn_tt = page.locator('button:has-text("Spedisci selezionati"), a:has-text("Spedisci selezionati")').first
                         if btn_tt.count() > 0:
                             btn_tt.click()
                             page.wait_for_timeout(3000)
                             conf_tt = page.locator('button:has-text("Conferma"), button:has-text("Crea"), button:has-text("Sì"), button:has-text("Procedi")').first
-                            if conf_tt.count() > 0:
+                        if conf_tt.count() > 0:
                                 conf_tt.click()
                             page.wait_for_timeout(7000)
 
