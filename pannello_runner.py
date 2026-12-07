@@ -288,9 +288,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                 page.wait_for_timeout(3000)
                 if "/login" not in page.url:
                  prepara_e_importa_tiktok(page)
-
-
-                    righe_tt = page.locator("table tbody tr")
+                 righe_tt = page.locator("table tbody tr")
                     da_spedire_tt = []
                     spuntati_tt = 0
                     visti = set()
@@ -373,7 +371,6 @@ def aggiorna_stato_web(orders_shopify):
                     mostra_popup("Spedisci.online disconnesso: rinnova la sessione Edge per vedere TikTok!")
                 else:
                     prepara_e_importa_tiktok(page)
-
                     righe_tt = page.locator("table tbody tr")
                     for idx in range(righe_tt.count()):
                         info = parse_tiktok_row(righe_tt.nth(idx))
