@@ -10,7 +10,7 @@ BASE_SHOPIFY = base64.b64decode("aHR0cHM6Ly9taWFjYXJhbWlzcy5teXNob3BpZnkuY29t").
 BASE_SPEDISCI = base64.b64decode("aHR0cHM6Ly9hbmdlbC5zcGVkaXNjaS5vbmxpbmU=").decode()
 
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
-EDGE_PATH = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+PROFILE_DIR = r"C:\actions-runner\spedisci_profilo_chrome"
 PROFILE_DIR = r"C:\actions-runner\spedisci_profilo"
 ARCHIVE_DIR = os.path.join(os.path.expanduser("~"), "Desktop", "archivio_pdf")
 os.makedirs(ARCHIVE_DIR, exist_ok=True)
