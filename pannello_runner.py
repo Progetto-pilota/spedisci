@@ -290,8 +290,8 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                  prepara_e_importa_tiktok(page)
                  righe_tt = page.locator("table tbody tr")
                  da_spedire_tt = []
-                    spuntati_tt = 0
-                    visti = set()
+                 spuntati_tt = 0
+                 visti = set()
                     for idx in range(righe_tt.count()):
                         r_el = righe_tt.nth(idx)
                         info = parse_tiktok_row(r_el)
