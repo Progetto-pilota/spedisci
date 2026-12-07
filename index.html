@@ -77,6 +77,7 @@
 
 <script>
 let ordiniCache = [];
+const API_DISPATCH = atob("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9Qcm9nZXR0by1waWxvdGEvc3BlZGlzY2kvYWN0aW9ucy93b3JrZmxvd3MvcGFubmVsbG8ueW1sL2Rpc3BhdGNoZXM=");
 
 document.getElementById("repo").value = localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci";
 document.getElementById("token").value = localStorage.getItem("gh_token") || "";
@@ -106,39 +107,22 @@ function avviaSingolo() {
 
 async function caricaElenco() {
   const box = document.getElementById("listaOrdini");
-  const repo = (localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci").trim();
-  const token = (localStorage.getItem("gh_token") || "").trim();
-
   try {
-    let res;
-    if (token) {
-      res = await fetch(`https://github.com{repo}/contents/stato_ordini.json?t=${Date.now()}`, {
-        headers: {
-          "Authorization": "Bearer " + token,
-          "Accept": "application/vnd.github.raw+json"
-        },
-        cache: "no-store"
-      });
-    } else {
-      res = await fetch("stato_ordini.json?t=" + Date.now(), { cache: "no-store" });
-    }
-
+    const res = await fetch("stato_ordini.json?t=" + Date.now());
     if (!res.ok) {
-      box.innerHTML = `<p style='color:#777'>Errore caricamento elenco (HTTP ${res.status}). Verifica il Token GitHub qui a destra.</p>`;
+      box.innerHTML = "<p style='color:#777'>Premi <b>Aggiorna Elenco</b> per sincronizzare gli ordini.</p>";
       return;
     }
-
     const decoded = await res.json();
     ordiniCache = decoded.orders || [];
     if (!ordiniCache.length) {
-      box.innerHTML = "<p style='color:#777'>Nessun ordine trovato dentro stato_ordini.json.</p>";
+      box.innerHTML = "<p style='color:#777'>Nessun ordine trovato.</p>";
       return;
     }
-
     let html = "<table><tr><th>Ordine</th><th>Cliente & Totale</th><th>Stato LDV & Tracking</th><th>Azione</th></tr>";
     for (const o of ordiniCache) {
       const pronto = o.ldv_creata || o.evaso;
-      const srcBadge = (o.canale || "").toLowerCase() === "tiktok"
+      const srcBadge = o.canale === "TikTok"
         ? `<span class="src-tt">TikTok</span>`
         : `<span class="src-shop">Shopify</span>`;
       const trkHtml = o.tracking
@@ -157,12 +141,12 @@ async function caricaElenco() {
     html += "</table>";
     box.innerHTML = html;
   } catch (e) {
-    box.innerHTML = `<p style='color:#777'>Errore lettura dati: ${e.message}</p>`;
+    box.innerHTML = "<p style='color:#777'>Premi <b>Aggiorna Elenco</b> per caricare gli ordini.</p>";
   }
 }
 
 async function avvia(comando) {
-  const token = (localStorage.getItem("gh_token") || "").trim();
+  const token = localStorage.getItem("gh_token");
   if (!token) {
     document.getElementById("cfgBox").open = true;
     return mostra("Inserisci prima il GitHub Token qui sotto.", "err");
@@ -178,9 +162,7 @@ async function avvia(comando) {
 
   mostra("⏳ Invio comando al runner in corso...", "ok");
   try {
-    const repo = (localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci").trim();
-    const dispatchUrl = `https://github.com{repo}/actions/workflows/pannello.yml/dispatches`;
-    const res = await fetch(dispatchUrl, {
+    const res = await fetch(API_DISPATCH, {
       method: "POST",
       headers: {
         "Authorization": "Bearer " + token,
@@ -194,9 +176,9 @@ async function avvia(comando) {
     });
 
     if (res.status === 204) {
-      mostra("✅ Comando inviato! Il runner sta elaborando (aggiornamento automatico tra 15s)...", "ok");
-      setTimeout(caricaElenco, 25000);
-      setTimeout(caricaElenco, 45000);
+      mostra("🔄 Sincronizzazione avviata! Attendi 30 secondi...", "ok");
+      setTimeout(caricaElenco, 30000);
+      setTimeout(caricaElenco, 60000);
     } else {
       const errTxt = await res.text();
       mostra("❌ Errore GitHub (" + res.status + "): " + errTxt, "err");
@@ -211,3 +193,4 @@ setInterval(caricaElenco, 30000);
 </script>
 </body>
 </html>
+
