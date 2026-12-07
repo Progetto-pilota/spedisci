@@ -65,8 +65,6 @@ def crea_e_stampa_ddt(order, clean_id):
     subprocess.run([EDGE_PATH, "--headless", "--disable-gpu", f"--print-to-pdf={path}", html_path], check=False)
     if PRINTER_DDT and os.path.exists(path):
         subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_DDT, "-silent", path], check=False)
-
-
 def genera_o_recupera_ldv(target_orders, solo_uno=False):
     da_creare = []
     for o in target_orders:
@@ -85,21 +83,23 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
             page = context.new_page()
 
             page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
-            page.wait_for_timeout(2000)
             if "/login" in page.url:
                 mostra_popup("Spedisci.online disconnesso (sessione aperta altrove o 2FA scaduto)!")
-            if "/login" in page.url:
-                page.locator('input[type="text"], input[type="email"], input[name*="user"], input[name*="email"]').first.fill(os.environ.get("SPEDISCI_USER", ""))
-                page.locator('input[type="password"]').first.fill(os.environ.get("SPEDISCI_PASS", ""))
-                page.locator('button[type="submit"], input[type="submit"]').first.click()
-                page.wait_for_load_state("networkidle")
-                context.storage_state(path=AUTH_FILE)
-                page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
-                page.wait_for_timeout(3000)
+                browser.close()
+                return
+
+            try:
+                page.wait_for_selector("tr:has-text('#')", timeout=15000)
+            except Exception:
+                sync_btn = page.locator('button:has-text("Sincronizza"), button:has-text("Aggiorna"), a:has-text("Sincronizza")').first
+                if sync_btn.count() > 0:
+                    sync_btn.click()
+                    page.wait_for_timeout(8000)
+            page.wait_for_timeout(2000)
 
             target_f = page
             for f in page.frames:
-                if f.locator('table tbody tr').count() > 0:
+                if f.locator("tr:has-text('#')").count() > 0:
                     target_f = f
                     break
 
@@ -135,7 +135,11 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
                     page.wait_for_timeout(7000)
 
             page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
-            page.wait_for_timeout(4000)
+            try:
+                page.wait_for_selector("table tbody tr", timeout=10000)
+            except Exception:
+                pass
+            page.wait_for_timeout(3000)
 
             for o in da_creare:
                 cid = o.get("name", "").replace("#", "").strip()
@@ -180,8 +184,8 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
                     with open(ldv_path, "wb") as f_out:
                         f_out.write(pdf_bytes)
                     print(f"LDV salvata: {ldv_path}")
-                    context.storage_state(path=AUTH_FILE)
 
+            context.storage_state(path=AUTH_FILE)
             browser.close()
 
     for o in target_orders:
