@@ -43,11 +43,17 @@ def get_orders():
 
 def evadi_ordine(oid_num):
     h = {"X-Shopify-Access-Token": get_token(), "Content-Type": "application/json"}
-    r = requests.get(f"{BASE_SHOPIFY}/admin/api/2026-10/orders/{oid_num}/fulfillment_orders.json", headers=h, timeout=15)
+    r = requests.get(f"{BASE_SHOPIFY}/admin/api/2025-01/orders/{oid_num}/fulfillment_orders.json", headers=h, timeout=15)
+    print(f"Fulfillment orders {oid_num}: {r.status_code}")
     for fo in r.json().get("fulfillment_orders", []):
-        if fo.get("status") == "open":
-            requests.post(f"{BASE_SHOPIFY}/admin/api/2026-10/fulfillments.json",
-                          headers=h, json={"fulfillment": {"line_items_by_fulfillment_order": [{"fulfillment_order_id": fo["id"]}]}}, timeout=15)
+        if fo.get("status") in ("open", "in_progress"):
+            res = requests.post(
+                f"{BASE_SHOPIFY}/admin/api/2025-01/fulfillments.json",
+                headers=h,
+                json={"fulfillment": {"notify_customer": True, "line_items_by_fulfillment_order": [{"fulfillment_order_id": fo["id"]}]}},
+                timeout=15
+            )
+            print(f"Evasione Shopify {oid_num}: {res.status_code} {res.text[:150]}")
 
 
 def crea_e_stampa_ddt(order, clean_id):
