@@ -207,6 +207,39 @@ def scarica_ldv_da_shippings(page, context, cid, cognome):
                             return True
     return False
 
+def prepara_e_importa_tiktok(page):
+    from datetime import datetime, timedelta
+    oggi = datetime.now()
+    sette_giorni_fa = oggi - timedelta(days=7)
+    intervallo = f"{sette_giorni_fa.strftime('%d/%m/%Y')} - {oggi.strftime('%d/%m/%Y')}"
+
+    # Allarga il filtro Data in alto agli ultimi 7 giorni prima di cliccare Importa
+    data_inp = page.locator('input[name*="date"], input[id*="date"], input.daterange, input[placeholder*="/"]').first
+    if data_inp.count() > 0:
+        try:
+            data_inp.fill(intervallo)
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(1500)
+        except Exception:
+            pass
+
+    imp_btn = page.locator('button:has-text("Importa")').first
+    if imp_btn.count() > 0:
+        imp_btn.click(force=True)
+        page.wait_for_timeout(10000)
+        try:
+            page.wait_for_load_state("networkidle", timeout=10000)
+        except Exception:
+            pass
+
+    # Imposta "Mostra 100 elementi" nella tabella per non perdere gli ordini in pagina 2
+    sel_len = page.locator('select[name*="length"], .dataTables_length select').first
+    if sel_len.count() > 0:
+        try:
+            sel_len.select_option("100")
+            page.wait_for_timeout(3000)
+        except Exception:
+            pass
 
 def elabora_tutto(orders_shopify, target_singolo=None):
     nuovi_shop = [o for o in orders_shopify if not o.get("fulfillment_status") and not o.get("cancelled_at")]
@@ -254,14 +287,8 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                 page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                 page.wait_for_timeout(3000)
                 if "/login" not in page.url:
-                    imp_btn = page.locator('button:has-text("Importa")').first
-                    if imp_btn.count() > 0:
-                        imp_btn.click(force=True)
-                        page.wait_for_timeout(10000)
-                        try:
-                            page.wait_for_load_state("networkidle", timeout=10000)
-                        except Exception:
-                            pass
+                 prepara_e_importa_tiktok(page)
+
 
                     righe_tt = page.locator("table tbody tr")
                     da_spedire_tt = []
@@ -345,14 +372,8 @@ def aggiorna_stato_web(orders_shopify):
                 if "/login" in page.url:
                     mostra_popup("Spedisci.online disconnesso: rinnova la sessione Edge per vedere TikTok!")
                 else:
-                    imp_btn = page.locator('button:has-text("Importa")').first
-                    if imp_btn.count() > 0:
-                        imp_btn.click(force=True)
-                        page.wait_for_timeout(10000)
-                        try:
-                            page.wait_for_load_state("networkidle", timeout=10000)
-                        except Exception:
-                            pass
+                    prepara_e_importa_tiktok(page)
+
                     righe_tt = page.locator("table tbody tr")
                     for idx in range(righe_tt.count()):
                         info = parse_tiktok_row(righe_tt.nth(idx))
