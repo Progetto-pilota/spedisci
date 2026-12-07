@@ -1,7 +1,5 @@
 name: Pannello Controllo Ordini
 
-name: Pannello Controllo Ordini
-
 on:
   workflow_dispatch:
     inputs:
@@ -15,34 +13,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-name: Pannello Controllo Ordini
-
-on:
-  workflow_dispatch:
-    inputs:
-      comando:
-        description: 'nuovi oppure numero ordine'
-        required: true
-        default: 'nuovi'
-
-concurrency:
-  group: pannello-ordini
-  cancel-in-progress: true
-
-jobs:
-
   esegui:
     runs-on: self-hosted
-    env:
-      SHOPIFY_SHOP: ${{ secrets.SHOPIFY_SHOP }}
-      SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
-      SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
-      PRINTER_DDT: ${{ secrets.PRINTER_DDT }}
-      PRINTER_LDV: "Xprinter XP-420B"
     steps:
-      - name: Scarica codice repository
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Esegui comando dal pannello web
+        env:
+          SHOPIFY_SHOP: ${{ secrets.SHOPIFY_SHOP }}
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          PRINTER_DDT: ${{ secrets.PRINTER_DDT }}
+          PRINTER_LDV: ${{ secrets.PRINTER_LDV }}
         run: py pannello_runner.py "${{ github.event.inputs.comando }}"
-
