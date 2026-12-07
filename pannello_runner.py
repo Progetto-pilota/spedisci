@@ -6,7 +6,7 @@ from pypdf import PdfReader
 SHOPIFY_SHOP = os.environ.get("SHOPIFY_SHOP") or "https://miacaramiss.myshopify.com"
 SHOPIFY_CLIENT_ID = os.environ["SHOPIFY_CLIENT_ID"]
 SHOPIFY_CLIENT_SECRET = os.environ["SHOPIFY_CLIENT_SECRET"]
-PRINTER_DDT = os.environ.get("PRINTER_DDT", "")
+PRINTER_DDT = os.environ.get("PRINTER_DDT", "Samsung M2020 Series (USB002)")
 PRINTER_LDV = os.environ.get("PRINTER_LDV", "Xprinter XP-420B")
 
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
