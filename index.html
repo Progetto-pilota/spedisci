@@ -83,7 +83,7 @@ async function avvia(comando) {
       headers: {
         "Authorization": "Bearer " + token,
         "Accept": "application/vnd.github+json",
-        "Content-Type": "application/json"
+
       },
       body: JSON.stringify({ ref: "main", inputs: { comando: comando } })
     });
