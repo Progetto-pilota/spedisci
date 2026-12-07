@@ -402,7 +402,7 @@ def aggiorna_stato_web(orders_shopify):
             with sync_playwright() as p:
                 context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
                 page = context.pages[0] if context.pages else context.new_page()
-                                page.wait_for_timeout(3000)
+                    page.wait_for_timeout(3000)
                 if "/login" in page.url:
                     login_spedisci_se_serve(page)
                     page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
