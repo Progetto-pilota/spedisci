@@ -68,6 +68,57 @@ def crea_e_stampa_ddt_dati(clean_id, canale, nome, ind, citta, tel, items):
     if PRINTER_DDT and os.path.exists(path):
         subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_DDT, "-silent", path], check=False)
 
+def stampa_ddt_tiktok_seller(page, context, cid):
+    ddt_pdf = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.pdf")
+    if not os.path.exists(ddt_pdf):
+        # Cerca sia in "Da spedire" che in "Spediti"
+        for tab in ["to_ship", "shipped"]:
+            page.goto(f"https://tiktok.com{tab}", wait_until="networkidle")
+            page.wait_for_timeout(3000)
+            if "login" in page.url:
+                mostra_popup("TikTok Seller disconnesso: effettua il login nel profilo Edge del runner!")
+                return
+
+            riga = page.locator("tr", has_text=cid).first
+            if riga.count() > 0:
+                # Clicca sulla freccetta a destra del pulsante principale nella riga
+                freccia = riga.locator("button").last
+                freccia.click()
+                page.wait_for_timeout(1000)
+
+                voce_stampa = page.locator('text="Stampa documenti"').first
+                if voce_stampa.count() > 0:
+                    voce_stampa.click()
+                    page.wait_for_timeout(2000)
+
+                    # Nel modale "Stampa il documento", clicca sul pulsante "Stampa" e cattura il PDF
+                    btn_stampa = page.locator('button:has-text("Stampa")').last
+                    try:
+                        with context.expect_page(timeout=15000) as nuova_pag_info:
+                            btn_stampa.click()
+                        pdf_page = nuova_pag_info.value
+                        pdf_page.wait_for_load_state("networkidle", timeout=15000)
+                        pdf_url = pdf_page.url
+                        # Scarica il PDF usando i cookie della sessione del browser
+                        resp = context.request.get(pdf_url)
+                        if resp.status == 200:
+                            with open(ddt_pdf, "wb") as f:
+                                f.write(resp.body())
+                        pdf_page.close()
+                    except Exception:
+                        # Fallback se TikTok lo scarica direttamente invece di aprirlo in una nuova scheda
+                        pass
+                break
+
+    if os.path.exists(ddt_pdf) and PRINTER_DDT:
+        subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_DDT, "-silent", ddt_pdf], check=False)
+    else:
+        print(f"Attenzione: impossibile scaricare DDT TikTok Seller per {cid}")
+
+
+
+
+
 
 def crea_e_stampa_ddt(order, clean_id):
     c = order.get("shipping_address") or order.get("billing_address") or {}
@@ -284,7 +335,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                             ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
                             if os.path.exists(ldv_p):
                                 subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-print-settings", "noscale,portrait", "-silent", ldv_p], check=False)
-                            crea_e_stampa_ddt_dati(cid, "TIKTOK SHOP", info["cliente"], info["indirizzo"], info["citta"], info["tel"], info["items"])
+                            stampa_ddt_tiktok_seller(page, context, cid)
                             tiktok_elaborati.append(info)
 
             context.close()
