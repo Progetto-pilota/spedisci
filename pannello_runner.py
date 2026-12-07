@@ -42,6 +42,7 @@ def evadi_ordine(oid_num):
 
 def crea_e_stampa_ddt(order, clean_id):
     path = os.path.join(ARCHIVE_DIR, f"ordine_{clean_id}.pdf")
+    html_path = os.path.join(ARCHIVE_DIR, f"ordine_{clean_id}.html")
     c = order.get("shipping_address") or order.get("billing_address") or {}
     nome = html.escape(f"{c.get('first_name','')} {c.get('last_name','')}".strip())
     ind = html.escape(f"{c.get('address1','')} {c.get('address2','')}".strip())
@@ -49,13 +50,11 @@ def crea_e_stampa_ddt(order, clean_id):
     tel = html.escape(c.get("phone") or order.get("phone") or "")
     righe = "".join(f"<tr><td><b>{i.get('quantity',1)}x</b></td><td>{html.escape(i.get('title',''))}</td></tr>" for i in order.get("line_items", []))
     doc = f"<html><body style='font-family:Arial;padding:20px'><h2>DOCUMENTO DI TRASPORTO - ORDINE #{clean_id}</h2><p><b>Destinatario:</b><br>{nome}<br>{ind}<br>{citta}<br>Tel: {tel}</p><table border='1' cellpadding='8' style='border-collapse:collapse;width:100%'><tr><th>Q.tà</th><th>Articolo</th></tr>{righe}</table></body></html>"
-    with sync_playwright() as pw:
-        b = pw.chromium.launch(headless=True)
-        pg = b.new_page()
-        pg.set_content(doc)
-        pg.pdf(path=path, format="A4")
-        b.close()
-    if PRINTER_DDT:
+    with open(html_path, "w", encoding="utf-8") as f:
+        f.write(doc)
+    edge = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+    subprocess.run([edge, "--headless", "--disable-gpu", f"--print-to-pdf={path}", html_path], check=False)
+    if PRINTER_DDT and os.path.exists(path):
         subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_DDT, "-silent", path], check=False)
 
 
