@@ -41,19 +41,22 @@ def get_orders():
     return r.json().get("orders", [])
 
 
-def evadi_ordine(oid_num):
+def evadi_ordine(oid_num, tracking="", corriere=""):
     h = {"X-Shopify-Access-Token": get_token(), "Content-Type": "application/json"}
     r = requests.get(f"{BASE_SHOPIFY}/admin/api/2025-01/orders/{oid_num}/fulfillment_orders.json", headers=h, timeout=15)
-    print(f"Fulfillment orders {oid_num}: {r.status_code}")
     for fo in r.json().get("fulfillment_orders", []):
-        if fo.get("status") in ("open", "in_progress"):
-            res = requests.post(
-                f"{BASE_SHOPIFY}/admin/api/2025-01/fulfillments.json",
-                headers=h,
-                json={"fulfillment": {"notify_customer": True, "line_items_by_fulfillment_order": [{"fulfillment_order_id": fo["id"]}]}},
-                timeout=15
-            )
-            print(f"Evasione Shopify {oid_num}: {res.status_code} {res.text[:150]}")
+        st = fo.get("status")
+        if st == "on_hold":
+            requests.post(f"{BASE_SHOPIFY}/admin/api/2025-01/fulfillment_orders/{fo['id']}/release_hold.json", headers=h, timeout=15)
+            st = "open"
+        if st in ("open", "in_progress", "scheduled"):
+            payload = {"notify_customer": True, "line_items_by_fulfillment_order": [{"fulfillment_order_id": fo["id"]}]}
+            if tracking:
+                payload["tracking_info"] = {"number": tracking}
+                if corriere:
+                    payload["tracking_info"]["company"] = corriere
+            res = requests.post(f"{BASE_SHOPIFY}/admin/api/2025-01/fulfillments.json", headers=h, json={"fulfillment": payload}, timeout=15)
+            print(f"Evasione Shopify {oid_num} (Track: {tracking}): {res.status_code}")
 
 
 def crea_e_stampa_ddt(order, clean_id):
