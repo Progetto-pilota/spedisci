@@ -89,14 +89,21 @@ def aggiorna_stato_web():
                 if "/login" in page.url:
                     print("Spedisci.online disconnesso: rinnova il login nel profilo Edge.")
                 else:
-                    imp_btn = page.locator('button:has-text("Importa")').first
-                    if imp_btn.count() > 0:
-                        imp_btn.click()
-                        page.wait_for_timeout(4000)
-                    try:
-                        page.wait_for_selector("table tbody tr", timeout=12000)
-                    except Exception:
-                        pass
+                    imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa")').first
+                if imp_btn.count() > 0:
+                    imp_btn.click()
+                    page.wait_for_timeout(2000)
+# Se dopo aver cliccato "Importa" si apre una finestra di conferma, clicca anche su quella
+                    conf_imp = page.locator('.modal button:has-text("Importa"), .modal button:has-text("Conferma"), .swal2-confirm, button:has-text("Avvia"), button:has-text("Sincronizza")').first
+                if conf_imp.count() > 0 and conf_imp.is_visible():
+                   conf_imp.click()
+# Attende il completamento dell'importazione da TikTok (8 secondi + networkidle)
+                   page.wait_for_timeout(8000)
+                try:
+                   page.wait_for_load_state("networkidle", timeout=10000)
+                except Exception:
+        pass
+
                     page.wait_for_timeout(2000)
 
                     # Legge tutte le righe della tabella (sia da evadere sia già evase)
