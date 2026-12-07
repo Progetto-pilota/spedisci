@@ -66,7 +66,7 @@ def crea_e_stampa_ddt_dati(clean_id, canale, nome, ind, citta, tel, items):
         f.write(doc)
     subprocess.run([EDGE_PATH, "--headless", "--disable-gpu", f"--print-to-pdf={path}", html_path], check=False)
     if PRINTER_DDT and os.path.exists(path):
-            subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-print-settings", "fit,center,portrait", "-silent", ldv_p], check=False)
+            subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-silent", ldv_p], check=False)
 
 
 def crea_e_stampa_ddt(order, clean_id):
@@ -283,8 +283,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                                 scarica_ldv_da_shippings(page, context, cid, cognome)
                             ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
                             if os.path.exists(ldv_p):
-                                subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-print-settings", "fit,center,portrait", "-silent", ldv_path], check=False)
-
+                                subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-silent", ldv_p], check=False)
                             crea_e_stampa_ddt_dati(cid, "TIKTOK SHOP", info["cliente"], info["indirizzo"], info["citta"], info["tel"], info["items"])
                             tiktok_elaborati.append(info)
 
