@@ -178,6 +178,7 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
                     with open(ldv_path, "wb") as f_out:
                         f_out.write(pdf_bytes)
                     print(f"LDV salvata: {ldv_path}")
+                    context.storage_state(path=AUTH_FILE)
 
             browser.close()
 
