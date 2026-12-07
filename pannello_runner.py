@@ -284,9 +284,9 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                     scarica_ldv_da_shippings(page, context, cid, cognome)
 
                     if not target_singolo or isinstance(target_singolo, str):
-                page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+                        page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                     if "/login" not in page.url:
-                    imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa")').first
+                        imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa")').first
                     if imp_btn.count() > 0:
                         imp_btn.click()
                         page.wait_for_timeout(2000)
