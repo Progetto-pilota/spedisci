@@ -3,8 +3,11 @@ import re
 import sys
 import html
 import json
+import time
+import email
 import base64
 import ctypes
+import imaplib
 import subprocess
 import requests
 from playwright.sync_api import sync_playwright
@@ -15,6 +18,10 @@ SHOPIFY_CLIENT_SECRET = os.environ["SHOPIFY_CLIENT_SECRET"]
 SPEDISCI_USER = os.environ.get("SPEDISCI_USER", "")
 SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "")
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+
+EMAIL_USER = os.environ.get("EMAIL_USER", "")
+EMAIL_APP_PASSWORD = os.environ.get("EMAIL_APP_PASSWORD", "")
+EMAIL_IMAP_SERVER = "https://gmail.com"
 
 PRINTER_DDT = os.environ.get("PRINTER_DDT") or "Samsung M2020 Series (USB002)"
 PRINTER_LDV = os.environ.get("PRINTER_LDV") or "Xprinter XP-420B"
@@ -32,11 +39,10 @@ os.makedirs(ARCHIVE_DIR, exist_ok=True)
 CORRIERI_NOTI = ["GLS", "BRT", "SDA", "POSTE", "DHL", "UPS", "INPOST"]
 
 
-# --- UTILITÀ DI SISTEMA E STAMPA ---
 def mostra_popup(testo):
     print(f"[AVVISO] {testo}")
     try:
-        ctypes.windll.user32.MessageBoxTimeoutW(0, testo, "Gestione Spedizioni", 0x40 | 0x40000, 0, 6000)
+        ctypes.windll.user32.MessageBoxTimeoutW(0, testo, "Gestione Spedizioni", 0x40 | 0x40000, 0, 8000)
     except Exception:
         pass
 
@@ -64,8 +70,6 @@ def leggi_tracking_locale(cid):
         parti = open(path, encoding="utf-8").read().strip().split("|")
         return parti[0], (parti[1] if len(parti) > 1 else "")
     return "", ""
-
-
 # --- API SHOPIFY ---
 def get_shopify_token():
     r = requests.post(
@@ -165,7 +169,7 @@ def stampa_ddt_tiktok_seller(page, context, cid):
     ddt_pdf = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.pdf")
     if not os.path.exists(ddt_pdf):
         for tab in ["to_ship", "shipped"]:
-            page.goto(f"https://seller-it.tiktok.com/order?tab={tab}", wait_until="networkidle")
+            page.goto(f"https://tiktok.com{tab}", wait_until="networkidle")
             page.wait_for_timeout(3000)
             if "login" in page.url:
                 mostra_popup("TikTok Seller disconnesso: effettua il login nel profilo Edge del runner!")
@@ -197,10 +201,102 @@ def stampa_ddt_tiktok_seller(page, context, cid):
                 break
 
     stampa_pdf(ddt_pdf, PRINTER_DDT, is_ldv=False)
+# --- LETTURA CODICE 2FA DA GMAIL (IMAP) ---
+def leggi_codice_2fa_da_email(tentativi=8, attesa_sec=5):
+    if not EMAIL_USER or not EMAIL_APP_PASSWORD:
+        print("[2FA] EMAIL_USER o EMAIL_APP_PASSWORD non configurati nei Secrets.")
+        return ""
+
+    for tentativo in range(1, tentativi + 1):
+        print(f"[2FA] Controllo Gmail ({tentativo}/{tentativi})...")
+        time.sleep(attesa_sec)
+        try:
+            mail = imaplib.IMAP4_SSL(EMAIL_IMAP_SERVER)
+            mail.login(EMAIL_USER, EMAIL_APP_PASSWORD)
+            mail.select("INBOX")
+
+            status, messaggi = mail.search(None, '(TEXT "spedisci")')
+            if status == "OK" and messaggi[0]:
+                lista_id = messaggi[0].split()
+                for msg_id in reversed(lista_id[-3:]):
+                    _, msg_data = mail.fetch(msg_id, "(RFC822)")
+                    raw_email = msg_data[0][1]
+                    msg = email.message_from_bytes(raw_email)
+
+                    corpo = ""
+                    if msg.is_multipart():
+                        for part in msg.walk():
+                            if part.get_content_type() in ("text/plain", "text/html"):
+                                payload = part.get_payload(decode=True)
+                                if payload:
+                                    corpo += payload.decode(errors="ignore")
+                    else:
+                        payload = msg.get_payload(decode=True)
+                        if payload:
+                            corpo = payload.decode(errors="ignore")
+
+                    testo_pulito = re.sub(r"<[^>]+>", " ", corpo)
+                    m_cod = re.search(r"\b(\d{6})\b", testo_pulito)
+                    if m_cod:
+                        codice = m_cod.group(1)
+                        print(f"[2FA] Codice trovato nell'email: {codice}")
+                        mail.logout()
+                        return codice
+
+            mail.logout()
+        except Exception as e:
+            print(f"[2FA] Errore lettura IMAP Gmail: {e}")
+
+    return ""
 
 
-# --- AUTOMAZIONE SPEDISCI.ONLINE ---
+def gestisci_2fa_email(page):
+    if "/two-factor" not in page.url:
+        return True
+
+    try:
+        chk = page.locator('input[type="checkbox"]').first
+        if chk.count() > 0 and not chk.is_checked():
+            chk.check()
+    except Exception:
+        pass
+
+    codice = leggi_codice_2fa_da_email()
+    if codice:
+        try:
+            inp = page.locator('input[type="text"], input[type="number"], input[name*="code"], input[id*="code"]').first
+            if inp.count() > 0:
+                inp.fill(codice)
+                page.wait_for_timeout(500)
+                btn = page.locator('button[type="submit"], button:has-text("Verifica"), button:has-text("Conferma"), button:has-text("Invia")').first
+                if btn.count() > 0:
+                    btn.click()
+                else:
+                    page.keyboard.press("Enter")
+                page.wait_for_load_state("networkidle", timeout=15000)
+                page.wait_for_timeout(2500)
+        except Exception as e:
+            print(f"[2FA] Errore inserimento automatico codice: {e}")
+
+    if "/two-factor" not in page.url and "/login" not in page.url:
+        print("[2FA] Accesso confermato!")
+        return True
+
+    mostra_popup("Inserisci manualmente il codice 2FA inviato su Gmail nella finestra di Edge (attesa max 60s).")
+    scadenza = time.time() + 60
+    while time.time() < scadenza:
+        if "/two-factor" not in page.url and "/login" not in page.url:
+            page.wait_for_timeout(2000)
+            return True
+        page.wait_for_timeout(2000)
+
+    return False
+
+
 def assicura_login_spedisci(page):
+    if "/two-factor" in page.url:
+        return gestisci_2fa_email(page)
+
     if "/login" not in page.url:
         return True
 
@@ -212,7 +308,7 @@ def assicura_login_spedisci(page):
         page.fill('input[type="email"], input[name*="email"], input[name*="user"]', SPEDISCI_USER)
         page.fill('input[type="password"]', SPEDISCI_PASS)
         chk = page.locator('input[type="checkbox"]').first
-        if chk.count() > 0:
+        if chk.count() > 0 and not chk.is_checked():
             chk.check()
         page.locator('button[type="submit"], button:has-text("Accedi"), button:has-text("Login")').first.click()
         page.wait_for_load_state("networkidle", timeout=15000)
@@ -220,9 +316,10 @@ def assicura_login_spedisci(page):
     except Exception as e:
         print(f"[ERRORE LOGIN SPEDISCI] {e}")
 
+    if "/two-factor" in page.url:
+        return gestisci_2fa_email(page)
+
     return "/login" not in page.url
-
-
 def imposta_vista_tabella_spedisci(page, esegui_import=False):
     if esegui_import:
         imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa"), input[value*="Importa"]').first
@@ -356,8 +453,6 @@ def scarica_ldv_da_shippings(page, context, cid, cognome):
                                 f.write(resp.body())
                             return True
     return False
-
-
 # --- FLUSSO PRINCIPALE DI ELABORAZIONE ---
 def elabora_spedizioni(orders_shopify, target_singolo=None):
     nuovi_shop = [o for o in orders_shopify if not o.get("fulfillment_status") and not o.get("cancelled_at")]
@@ -410,6 +505,10 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
                 page.wait_for_timeout(3000)
 
                 if assicura_login_spedisci(page):
+                    if "/tiktok" not in page.url:
+                        page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+                        page.wait_for_timeout(3000)
+
                     imposta_vista_tabella_spedisci(page, esegui_import=True)
                     righe_tt = page.locator("table tbody tr")
                     da_spedire_tt = []
@@ -472,8 +571,6 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
         evadi_ordine_shopify(o["id"], trk, corr)
 
     return tiktok_elaborati
-
-
 # --- SINCRONIZZAZIONE DASHBOARD GITHUB ---
 def sincronizza_dashboard_web(orders_shopify):
     if not GITHUB_TOKEN:
