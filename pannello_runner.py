@@ -76,19 +76,18 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
         else:
             da_creare.append(o)
 
-    if da_creare:
+        if da_creare:
         with sync_playwright() as p:
-          context = p.chromium.launch_persistent_context(r"C:\actions-runner\spedisci_profilo", headless=True, accept_downloads=True)
-          page = context.pages[0] if context.pages else context.new_page()
-
-          page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
+            context = p.chromium.launch_persistent_context(r"C:\actions-runner\spedisci_profilo", headless=True, accept_downloads=True)
+            page = context.pages[0] if context.pages else context.new_page()
+            page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
             if "/login" in page.url:
                 mostra_popup("Spedisci.online disconnesso (sessione aperta altrove o 2FA scaduto)!")
                 context.close()
                 return
-
             try:
                 page.wait_for_selector("tr:has-text('#')", timeout=15000)
+
             except Exception:
                 sync_btn = page.locator('button:has-text("Sincronizza"), button:has-text("Aggiorna"), a:has-text("Sincronizza")').first
                 if sync_btn.count() > 0:
