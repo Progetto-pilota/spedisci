@@ -3,6 +3,8 @@ from playwright.sync_api import sync_playwright
 
 SHOPIFY_CLIENT_ID = os.environ["SHOPIFY_CLIENT_ID"]
 SHOPIFY_CLIENT_SECRET = os.environ["SHOPIFY_CLIENT_SECRET"]
+SPEDISCI_USER = os.environ.get("SPEDISCI_USER", "")
+SPEDISCI_PASS = os.environ.get("SPEDISCI_PASS", "")
 PRINTER_DDT = os.environ.get("PRINTER_DDT") or "Samsung M2020 Series (USB002)"
 PRINTER_LDV = os.environ.get("PRINTER_LDV") or "Xprinter XP-420B"
 
@@ -209,6 +211,27 @@ def scarica_ldv_da_shippings(page, context, cid, cognome):
                             return True
     return False
 
+def login_spedisci_se_serve(page):
+    if "/login" in page.url:
+        if SPEDISCI_USER and SPEDISCI_PASS:
+            try:
+                page.fill('input[type="email"], input[name*="email"], input[name*="user"]', SPEDISCI_USER)
+                page.fill('input[type="password"]', SPEDISCI_PASS)
+                chk = page.locator('input[type="checkbox"]').first
+                if chk.count() > 0:
+                    chk.check()
+                page.locator('button[type="submit"], button:has-text("Accedi"), button:has-text("Login")').first.click()
+                page.wait_for_load_state("networkidle", timeout=15000)
+                page.wait_for_timeout(3000)
+            except Exception as e:
+                print(f"Errore login automatico Spedisci: {e}")
+        else:
+            mostra_popup("Spedisci.online disconnesso: inserisci SPEDISCI_USER e SPEDISCI_PASS nei Secrets!")
+
+
+
+
+
 def prepara_e_importa_tiktok(page):
     from datetime import datetime, timedelta
     oggi = datetime.now()
@@ -266,6 +289,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                 da_fare_shop = [target_singolo] if isinstance(target_singolo, dict) else nuovi_shop
                 page.goto(f"{BASE_SPEDISCI}/orders", wait_until="networkidle")
                 page.wait_for_timeout(3000)
+                login_spedisci_se_serve(page)
                 if "/login" not in page.url:
                     spuntati = 0
                     for o in da_fare_shop:
@@ -298,6 +322,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
             if not target_singolo or isinstance(target_singolo, str):
                 page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                 page.wait_for_timeout(3000)
+                login_spedisci_se_serve(page)
                 if "/login" not in page.url:
                  prepara_e_importa_tiktok(page)
                  righe_tt = page.locator("table tbody tr")
