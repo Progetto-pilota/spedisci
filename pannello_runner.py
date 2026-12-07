@@ -225,9 +225,19 @@ def prepara_e_importa_tiktok(page):
         except Exception:
             pass
 
-    imp_btn = page.locator('button:has-text("Importa")').first
+    imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa"), input[value*="Importa"], .btn:has-text("Importa")').first
     if imp_btn.count() > 0:
+        imp_btn.scroll_into_view_if_needed()
         imp_btn.click(force=True)
+        page.wait_for_timeout(2000)
+        conf_imp = page.locator('.modal button:has-text("Importa"), .modal button:has-text("Conferma"), .swal2-confirm').first
+        if conf_imp.count() > 0 and conf_imp.is_visible():
+            conf_imp.click(force=True)
+        page.wait_for_timeout(12000)
+        try:
+            page.wait_for_load_state("networkidle", timeout=10000)
+        except Exception:
+            pass
         page.wait_for_timeout(10000)
         try:
             page.wait_for_load_state("networkidle", timeout=10000)
