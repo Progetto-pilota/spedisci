@@ -62,30 +62,74 @@ def aggiorna_stato_web(orders_list):
     gh_token = os.environ.get("GITHUB_TOKEN", "")
     if not gh_token:
         return
+
+    da_cercare = []
+    for o in orders_list[:25]:
+        cid = o.get("name", "").replace("#", "").strip()
+        tf = os.path.join(ARCHIVE_DIR, f"track_{cid}.txt")
+        has_shopify_trk = any(fl.get("tracking_number") for fl in o.get("fulfillments", []))
+        if not os.path.exists(tf) and not has_shopify_trk:
+            da_cercare.append(o)
+
+    if da_cercare and os.path.exists(PROFILE_DIR):
+        try:
+            with sync_playwright() as p:
+                context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
+                page = context.pages[0] if context.pages else context.new_page()
+                page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
+                if "/login" not in page.url:
+                    try:
+                        page.wait_for_selector("table tbody tr", timeout=10000)
+                    except Exception:
+                        pass
+                    page.wait_for_timeout(2000)
+                    for o in da_cercare:
+                        cid = o.get("name", "").replace("#", "").strip()
+                        cognome = ((o.get("shipping_address") or {}).get("last_name") or "").strip()
+                        ship_f = page
+                        for f in page.frames:
+                            if f.locator("tr", has_text=cid).count() > 0 or (cognome and f.locator("tr", has_text=cognome).count() > 0):
+                                ship_f = f
+                                break
+                        ship_row = ship_f.locator("tr", has_text=cid).first
+                        if ship_row.count() == 0 and cognome:
+                            ship_row = ship_f.locator("tr", has_text=cognome).first
+                        if ship_row.count() > 0:
+                            estrai_e_salva_tracking(ship_row, cid)
+                context.close()
+        except Exception as e:
+            print(f"Sync tracking da Spedisci: {e}")
+
     lista = []
     for o in orders_list[:25]:
         cid = o.get("name", "").replace("#", "").strip()
         c = o.get("shipping_address") or o.get("billing_address") or {}
         cli = f"{c.get('first_name','')} {c.get('last_name','')}".strip()
         ldv_ok = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
-        trk = ""
+        trk, corr = "", ""
         tf = os.path.join(ARCHIVE_DIR, f"track_{cid}.txt")
         if os.path.exists(tf):
-            trk = open(tf, encoding="utf-8").read().split("|")[0]
+            dati = open(tf, encoding="utf-8").read().split("|")
+            trk, corr = dati[0], (dati[1] if len(dati) > 1 else "")
         if not trk:
             for fl in o.get("fulfillments", []):
                 if fl.get("tracking_number"):
                     trk = fl.get("tracking_number")
+                    corr = fl.get("tracking_company") or ""
                     break
+        if trk and o.get("fulfillment_status") == "fulfilled":
+            evadi_ordine(o["id"], trk, corr)
         lista.append({
             "id": cid,
             "cliente": cli,
             "totale": f"{o.get('total_price','')} {o.get('currency','EUR')}",
             "data": (o.get("created_at") or "")[:10],
-            "ldv_creata": ldv_ok,
+            "ldv_creata": ldv_ok or bool(trk),
             "evaso": o.get("fulfillment_status") == "fulfilled",
-            "tracking": trk
+            "tracking": trk,
+            "corriere": corr
         })
+
     api_url = base64.b64decode("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9Qcm9nZXR0by1waWxvdGEvc3BlZGlzY2kvY29udGVudHMvc3RhdG9fb3JkaW5pLmpzb24=").decode()
     hdr = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
     sha = None
@@ -93,10 +137,11 @@ def aggiorna_stato_web(orders_list):
     if g.status_code == 200:
         sha = g.json().get("sha")
     content_b64 = base64.b64encode(__import__("json").dumps({"orders": lista}, ensure_ascii=False).encode("utf-8")).decode("utf-8")
-    body = {"message": "Aggiorna stato ordini", "content": content_b64}
+    body = {"message": "Aggiorna stato ordini e tracking", "content": content_b64}
     if sha:
         body["sha"] = sha
     requests.put(api_url, headers=hdr, json=body, timeout=15)
+
 
 
 
