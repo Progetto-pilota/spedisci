@@ -509,7 +509,20 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
                         scarica_ldv_da_shippings(page, context, cid, cognome)
 
             # 2. ELABORAZIONE ORDINI TIKTOK
-            if not target_singolo or isinstance(target_singolo, str):
+            # 2. ELABORAZIONE ORDINI TIKTOK (solo se target TikTok o se ci sono ordini TikTok da evadere)
+            ha_nuovi_tt = True
+            if not target_singolo:
+                try:
+                    g_st = requests.get(GITHUB_API_URL, headers={"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github.raw+json"}, timeout=10)
+                    if g_st.status_code == 200:
+                        ord_salvati = g_st.json().get("orders", [])
+                        tt_salvati = [x for x in ord_salvati if (x.get("canale") or "").lower() == "tiktok"]
+                        if tt_salvati:
+                            ha_nuovi_tt = any(not x.get("ldv_creata") and not x.get("evaso") for x in tt_salvati)
+                except Exception:
+                    pass
+
+            if (not target_singolo and ha_nuovi_tt) or isinstance(target_singolo, str):
                 page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                 page.wait_for_timeout(3000)
 
