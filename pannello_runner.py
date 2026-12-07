@@ -292,9 +292,10 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                  da_spedire_tt = []
                  spuntati_tt = 0
                  visti = set()
-                    for idx in range(righe_tt.count()):
+                 for idx in range(righe_tt.count()):
                         r_el = righe_tt.nth(idx)
                         info = parse_tiktok_row(r_el)
+                     
                         if not info["id"] or info["id"] in visti:
                             continue
                         visti.add(info["id"])
