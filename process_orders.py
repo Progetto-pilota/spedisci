@@ -2,7 +2,7 @@ import os, sys, html, subprocess, requests
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 
-SHOPIFY_SHOP = os.environ.get("SHOPIFY_SHOP") or "https://miacaramiss.myshopify.com"
+SHOPIFY_SHOP = "https://miacaramiss.myshopify.com"
 SHOPIFY_CLIENT_ID = os.environ["SHOPIFY_CLIENT_ID"]
 SHOPIFY_CLIENT_SECRET = os.environ["SHOPIFY_CLIENT_SECRET"]
 PRINTER_DDT = os.environ.get("PRINTER_DDT", "")
