@@ -78,14 +78,14 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
 
     if da_creare:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            context = browser.new_context(storage_state=AUTH_FILE if os.path.exists(AUTH_FILE) else None, accept_downloads=True)
-            page = context.new_page()
+          context = p.chromium.launch_persistent_context(r"C:\actions-runner\spedisci_profilo", headless=True, accept_downloads=True)
+          page = context.pages[0] if context.pages else context.new_page()
+
 
             page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
             if "/login" in page.url:
                 mostra_popup("Spedisci.online disconnesso (sessione aperta altrove o 2FA scaduto)!")
-                browser.close()
+                context.close()
                 return
 
             try:
@@ -186,7 +186,7 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
                     print(f"LDV salvata: {ldv_path}")
 
             context.storage_state(path=AUTH_FILE)
-            browser.close()
+            context.close()
 
     for o in target_orders:
         cid = o.get("name", "").replace("#", "").strip()
