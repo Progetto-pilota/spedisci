@@ -78,7 +78,7 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
 
     if da_creare:
         with sync_playwright() as p:
-            context = p.chromium.launch_persistent_context(PROFILE_DIR, headless=True, accept_downloads=True)
+            context = p.chromium.launch_persistent_context(PROFILE_DIR, headless=False, accept_downloads=True)
             page = context.pages[0] if context.pages else context.new_page()
             page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
             if "/login" in page.url:
