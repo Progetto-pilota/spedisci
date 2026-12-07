@@ -164,43 +164,7 @@ def crea_e_stampa_ddt_shopify(order, clean_id):
     subprocess.run([EDGE_PATH, "--headless", "--disable-gpu", f"--print-to-pdf={pdf_path}", html_path], check=False)
     stampa_pdf(pdf_path, PRINTER_DDT, is_ldv=False)
 
-
-def stampa_ddt_tiktok_seller(page, context, cid):
-    ddt_pdf = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.pdf")
-    if not os.path.exists(ddt_pdf):
-        for tab in ["to_ship", "shipped"]:
-            page.goto(f"https://tiktok.com{tab}", wait_until="networkidle")
-            page.wait_for_timeout(3000)
-            if "login" in page.url:
-                mostra_popup("TikTok Seller disconnesso: effettua il login nel profilo Edge del runner!")
-                return
-
-            riga = page.locator("tr", has_text=cid).first
-            if riga.count() > 0:
-                riga.locator("button").last.click()
-                page.wait_for_timeout(1000)
-
-                voce_stampa = page.locator('text="Stampa documenti"').first
-                if voce_stampa.count() > 0:
-                    voce_stampa.click()
-                    page.wait_for_timeout(2000)
-
-                    btn_stampa = page.locator('button:has-text("Stampa")').last
-                    try:
-                        with context.expect_page(timeout=15000) as nuova_pag_info:
-                            btn_stampa.click()
-                        pdf_page = nuova_pag_info.value
-                        pdf_page.wait_for_load_state("networkidle", timeout=15000)
-                        resp = context.request.get(pdf_page.url)
-                        if resp.status == 200:
-                            with open(ddt_pdf, "wb") as f:
-                                f.write(resp.body())
-                        pdf_page.close()
-                    except Exception:
-                        pass
-                break
-
-    stampa_pdf(ddt_pdf, PRINTER_DDT, is_ldv=False)
+stampa_ddt_tiktok_seller
 # --- LETTURA CODICE 2FA DA GMAIL (IMAP) ---
 def leggi_codice_2fa_da_email(tentativi=8, attesa_sec=5):
     if not EMAIL_USER or not EMAIL_APP_PASSWORD:
