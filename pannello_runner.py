@@ -1,7 +1,10 @@
 import os, sys, html, subprocess, requests
 from pypdf import PdfReader
 
+import base64
 SHOPIFY_SHOP = "https://myshopify.com"
+BASE_URL = base64.b64decode("aHR0cHM6Ly9taWFjYXJhbWlzcy5teXNob3BpZnkuY29t").decode()
+
 SHOPIFY_CLIENT_ID = os.environ["SHOPIFY_CLIENT_ID"]
 SHOPIFY_CLIENT_SECRET = os.environ["SHOPIFY_CLIENT_SECRET"]
 PRINTER_DDT = os.environ.get("PRINTER_DDT") or "Samsung M2020 Series (USB002)"
