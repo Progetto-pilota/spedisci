@@ -1,19 +1,17 @@
-
 import os, sys, html, subprocess, requests
-from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 
-SHOPIFY_SHOP = os.environ.get("SHOPIFY_SHOP") or "https://miacaramiss.myshopify.com"
+SHOPIFY_SHOP = "https://myshopify.com"
 SHOPIFY_CLIENT_ID = os.environ["SHOPIFY_CLIENT_ID"]
 SHOPIFY_CLIENT_SECRET = os.environ["SHOPIFY_CLIENT_SECRET"]
 PRINTER_DDT = os.environ.get("PRINTER_DDT") or "Samsung M2020 Series (USB002)"
-PRINTER_LDV = os.environ.get("PRINTER_LDV", "Xprinter XP-420B")
+PRINTER_LDV = os.environ.get("PRINTER_LDV") or "Xprinter XP-420B"
 
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
+EDGE_PATH = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 ARCHIVE_DIR = os.path.join(os.path.expanduser("~"), "Desktop", "archivio_pdf")
 os.makedirs(ARCHIVE_DIR, exist_ok=True)
-BASE_URL = "https://" + SHOPIFY_SHOP.replace("https://", "").replace("http://", "").replace("https//", "").strip("/")
-
+BASE_URL = "https://" + SHOPIFY_SHOP
 
 
 def get_token():
@@ -52,8 +50,7 @@ def crea_e_stampa_ddt(order, clean_id):
     doc = f"<html><body style='font-family:Arial;padding:20px'><h2>DOCUMENTO DI TRASPORTO - ORDINE #{clean_id}</h2><p><b>Destinatario:</b><br>{nome}<br>{ind}<br>{citta}<br>Tel: {tel}</p><table border='1' cellpadding='8' style='border-collapse:collapse;width:100%'><tr><th>Q.tà</th><th>Articolo</th></tr>{righe}</table></body></html>"
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(doc)
-    edge = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-    subprocess.run([edge, "--headless", "--disable-gpu", f"--print-to-pdf={path}", html_path], check=False)
+    subprocess.run([EDGE_PATH, "--headless", "--disable-gpu", f"--print-to-pdf={path}", html_path], check=False)
     if PRINTER_DDT and os.path.exists(path):
         subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_DDT, "-silent", path], check=False)
 
@@ -83,7 +80,10 @@ orders = get_orders()
 if comando == "nuovi":
     nuovi = [o for o in orders if not o.get("fulfillment_status") and not o.get("cancelled_at")]
     if os.path.exists("process_orders.py"):
-        subprocess.run(["py", "process_orders.py"], check=False)
+        try:
+            subprocess.run(["py", "process_orders.py"], check=False, timeout=120)
+        except Exception:
+            pass
     for o in nuovi:
         cid = o.get("name", "").replace("#", "").strip()
         evadi_ordine(o["id"])
