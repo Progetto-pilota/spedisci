@@ -107,8 +107,14 @@ function avviaSingolo() {
 
 async function caricaElenco() {
   const box = document.getElementById("listaOrdini");
+  const repo = (localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci").trim();
+  const rawUrl = `https://githubusercontent.com{repo}/main/stato_ordini.json?t=${Date.now()}`;
+
   try {
-    const res = await fetch("stato_ordini.json?t=" + Date.now());
+    let res = await fetch(rawUrl, { cache: "no-store" });
+    if (!res.ok) {
+      res = await fetch("stato_ordini.json?t=" + Date.now(), { cache: "no-store" });
+    }
     if (!res.ok) {
       box.innerHTML = "<p style='color:#777'>Premi <b>Aggiorna Elenco</b> per sincronizzare gli ordini.</p>";
       return;
@@ -122,7 +128,7 @@ async function caricaElenco() {
     let html = "<table><tr><th>Ordine</th><th>Cliente & Totale</th><th>Stato LDV & Tracking</th><th>Azione</th></tr>";
     for (const o of ordiniCache) {
       const pronto = o.ldv_creata || o.evaso;
-      const srcBadge = o.canale === "TikTok"
+      const srcBadge = (o.canale || "").toLowerCase() === "tiktok"
         ? `<span class="src-tt">TikTok</span>`
         : `<span class="src-shop">Shopify</span>`;
       const trkHtml = o.tracking
@@ -162,26 +168,28 @@ async function avvia(comando) {
 
   mostra("⏳ Invio comando al runner in corso...", "ok");
   try {
-    const res = await fetch(API_DISPATCH, {
+    const repo = (localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci").trim();
+    const dispatchUrl = `https://github.com{repo}/actions/workflows/pannello.yml/dispatches`;
+    const res = await fetch(dispatchUrl, {
       method: "POST",
       headers: {
         "Authorization": "Bearer " + token,
         "Accept": "application/vnd.github+json",
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ ref: "main", inputs: { comando: comando } })
+      body: JSON.stringify({
+        ref: "main",
+        inputs: { comando: String(comando) }
+      })
     });
+
     if (res.status === 204) {
-      if (comando === "aggiorna") {
-        mostra("🔄 Sincronizzazione elenco Shopify + TikTok avviata! Attendi 12 secondi...", "ok");
-      } else {
-        mostra("✅ Comando inviato! Il runner sul PC sta elaborando Shopify + TikTok.", "ok");
-      }
-      setTimeout(caricaElenco, 12000);
-      setTimeout(caricaElenco, 25000);
+      mostra("✅ Comando inviato! Il runner sta elaborando (aggiornamento automatico tra 15s)...", "ok");
+      setTimeout(caricaElenco, 15000);
+      setTimeout(caricaElenco, 30000);
     } else {
-      const err = await res.json().catch(() => ({}));
-      mostra("❌ Errore GitHub (" + res.status + "): " + (err.message || "Controlla permessi token"), "err");
+      const errTxt = await res.text();
+      mostra("❌ Errore GitHub (" + res.status + "): " + errTxt, "err");
     }
   } catch (e) {
     mostra("❌ Errore di rete: " + e.message, "err");
@@ -189,6 +197,7 @@ async function avvia(comando) {
 }
 
 caricaElenco();
+setInterval(caricaElenco, 30000);
 </script>
 </body>
 </html>
