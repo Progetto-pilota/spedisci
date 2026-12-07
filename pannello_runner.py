@@ -475,6 +475,10 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
                 page.wait_for_timeout(3000)
 
                 if assicura_login_spedisci(page):
+                    if "/orders" not in page.url:
+                        page.goto(f"{BASE_SPEDISCI}/orders", wait_until="networkidle")
+                        page.wait_for_timeout(3000)
+                    imposta_vista_tabella_spedisci(page, esegui_import=True)
                     spuntati = 0
                     for o in da_fare_shop:
                         cid = o.get("name", "").replace("#", "").strip()
