@@ -146,13 +146,10 @@ def parse_tiktok_row(row):
     chk_attiva = chk.count() > 0 and chk.is_enabled()
 
     trk, corr = "", ""
-    m_trk = re.search(r'\b([A-Z]{2}\d{7,20}[A-Z0-9]*)\b', txt)
-    if m_trk:
-        trk = m_trk.group(1)
     for c_name in ["GLS", "BRT", "SDA", "POSTE", "DHL", "UPS", "INPOST"]:
-        if c_name.lower() in txt.lower():
-            corr = c_name
-            break
+    if c_name.lower() in txt.lower():
+        corr = c_name
+        break
 
     evaso = bool(trk) or not chk_attiva
     if trk and cid:
