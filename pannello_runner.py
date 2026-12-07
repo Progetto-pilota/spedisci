@@ -240,7 +240,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
     tiktok_elaborati = []
     if os.path.exists(PROFILE_DIR):
         with sync_playwright() as p:
-            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False, accept_downloads=True)
+            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="chrome", headless=False, accept_downloads=True)
             page = context.pages[0] if context.pages else context.new_page()
 
             if nuovi_shop:
