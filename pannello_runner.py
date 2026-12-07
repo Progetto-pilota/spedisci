@@ -164,7 +164,7 @@ def crea_e_stampa_ddt_shopify(order, clean_id):
     subprocess.run([EDGE_PATH, "--headless", "--disable-gpu", f"--print-to-pdf={pdf_path}", html_path], check=False)
     stampa_pdf(pdf_path, PRINTER_DDT, is_ldv=False)
 
-stampa_ddt_tiktok_seller
+def stampa_ddt_tiktok_seller(page, context, cid):
 # --- LETTURA CODICE 2FA DA GMAIL (IMAP) ---
 def leggi_codice_2fa_da_email(tentativi=8, attesa_sec=5):
     if not EMAIL_USER or not EMAIL_APP_PASSWORD:
