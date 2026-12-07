@@ -123,7 +123,7 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
 
             if spuntati > 0:
                 page.wait_for_timeout(1000)
-                btn = target_f.locator('button:has-text("Spedisci"), a:has-text("Spedisci"), text="Spedisci selezionati"').first
+                btn = target_f.locator('button:has-text("Spedisci selezionati"), a:has-text("Spedisci selezionati"), button:has-text("Spedisci")').first
                 if btn.count() > 0:
                     btn.click()
                     page.wait_for_timeout(3000)
