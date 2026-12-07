@@ -87,8 +87,7 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
             page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
             page.wait_for_timeout(2000)
             if "/login" in page.url:
-            mostra_popup("Spedisci.online disconnesso (sessione aperta altrove o 2FA scaduto)!")
-
+                mostra_popup("Spedisci.online disconnesso (sessione aperta altrove o 2FA scaduto)!")
             if "/login" in page.url:
                 page.locator('input[type="text"], input[type="email"], input[name*="user"], input[name*="email"]').first.fill(os.environ.get("SPEDISCI_USER", ""))
                 page.locator('input[type="password"]').first.fill(os.environ.get("SPEDISCI_PASS", ""))
