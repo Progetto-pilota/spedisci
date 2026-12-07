@@ -108,7 +108,14 @@ function avviaSingolo() {
 async function caricaElenco() {
   const box = document.getElementById("listaOrdini");
   try {
-    const res = await fetch("stato_ordini.json?t=" + Date.now());
+        const token = localStorage.getItem("gh_token") || "";
+    const repo = localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci";
+    const res = token
+      ? await fetch(`https://github.com{repo}/contents/stato_ordini.json?t=${Date.now()}`, {
+          headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github.raw+json" }
+        })
+      : await fetch("stato_ordini.json?t=" + Date.now());
+
     if (!res.ok) {
       box.innerHTML = "<p style='color:#777'>Premi <b>Aggiorna Elenco</b> per sincronizzare gli ordini.</p>";
       return;
