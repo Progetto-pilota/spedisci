@@ -110,6 +110,7 @@ async function caricaElenco() {
       const badge = pronto
         ? `<span class="badge b-ok">✅ Ordine già evaso (LDV OK)</span>${o.tracking ? `<br><small>Track: <b>${o.tracking}</b></small>` : ""}`
         : `<span class="badge b-wait">⏳ Da elaborare</span>`;
+
       html += `<tr>
         <td><b>#${o.id}</b><br><small style="color:#666">${o.data || ""}</small></td>
         <td>${o.cliente || "-"}<br><small style="color:#666">${o.totale || ""}</small></td>
