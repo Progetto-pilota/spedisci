@@ -1,45 +1,52 @@
-import os, sys, html, subprocess, requests
-from pypdf import PdfReader
-
-import base64
-SHOPIFY_SHOP = "https://myshopify.com"
-BASE_URL = base64.b64decode("aHR0cHM6Ly9taWFjYXJhbWlzcy5teXNob3BpZnkuY29t").decode()
+import os, sys, html, base64, ctypes, subprocess, requests
+from playwright.sync_api import sync_playwright
 
 SHOPIFY_CLIENT_ID = os.environ["SHOPIFY_CLIENT_ID"]
 SHOPIFY_CLIENT_SECRET = os.environ["SHOPIFY_CLIENT_SECRET"]
 PRINTER_DDT = os.environ.get("PRINTER_DDT") or "Samsung M2020 Series (USB002)"
 PRINTER_LDV = os.environ.get("PRINTER_LDV") or "Xprinter XP-420B"
 
+BASE_SHOPIFY = base64.b64decode("aHR0cHM6Ly9taWFjYXJhbWlzcy5teXNob3BpZnkuY29t").decode()
+BASE_SPEDISCI = base64.b64decode("aHR0cHM6Ly9hbmdlbC5zcGVkaXNjaS5vbmxpbmU=").decode()
+
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
 EDGE_PATH = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+AUTH_FILE = r"C:\actions-runner\spedisci_auth.json"
 ARCHIVE_DIR = os.path.join(os.path.expanduser("~"), "Desktop", "archivio_pdf")
 os.makedirs(ARCHIVE_DIR, exist_ok=True)
-import base64
-BASE_URL = base64.b64decode("aHR0cHM6Ly9taWFjYXJhbWlzcy5teXNob3BpZnkuY29t").decode()
 
+
+def mostra_popup(testo):
+    print(f"POPUP: {testo}")
+    try:
+        ctypes.windll.user32.MessageBoxTimeoutW(0, testo, "Gestione Spedizioni", 0x40 | 0x40000, 0, 6000)
+    except Exception:
+        pass
 
 
 def get_token():
-    r = requests.post(BASE_URL + "/admin/oauth/access_token", data={
+    r = requests.post(f"{BASE_SHOPIFY}/admin/oauth/access_token", data={
         "grant_type": "client_credentials",
         "client_id": SHOPIFY_CLIENT_ID,
         "client_secret": SHOPIFY_CLIENT_SECRET
     }, timeout=15)
+    r.raise_for_status()
     return r.json()["access_token"]
 
 
 def get_orders():
-    r = requests.get(BASE_URL + "/admin/api/2026-10/orders.json?status=any&limit=50",
+    r = requests.get(f"{BASE_SHOPIFY}/admin/api/2026-10/orders.json?status=any&limit=50",
                      headers={"X-Shopify-Access-Token": get_token()}, timeout=15)
+    r.raise_for_status()
     return r.json().get("orders", [])
 
 
 def evadi_ordine(oid_num):
     h = {"X-Shopify-Access-Token": get_token(), "Content-Type": "application/json"}
-    r = requests.get(f"{BASE_URL}/admin/api/2026-10/orders/{oid_num}/fulfillment_orders.json", headers=h, timeout=15)
+    r = requests.get(f"{BASE_SHOPIFY}/admin/api/2026-10/orders/{oid_num}/fulfillment_orders.json", headers=h, timeout=15)
     for fo in r.json().get("fulfillment_orders", []):
         if fo.get("status") == "open":
-            requests.post(f"{BASE_URL}/admin/api/2026-10/fulfillments.json",
+            requests.post(f"{BASE_SHOPIFY}/admin/api/2026-10/fulfillments.json",
                           headers=h, json={"fulfillment": {"line_items_by_fulfillment_order": [{"fulfillment_order_id": fo["id"]}]}}, timeout=15)
 
 
@@ -60,23 +67,100 @@ def crea_e_stampa_ddt(order, clean_id):
         subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_DDT, "-silent", path], check=False)
 
 
-def trova_e_stampa_ldv(order, clean_id):
-    for nome in [f"ldv_{clean_id}.pdf", f"{clean_id}.pdf"]:
-        p = os.path.join(ARCHIVE_DIR, nome)
-        if os.path.exists(p):
-            subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-silent", p], check=False)
-            return
-    cognome = ((order.get("shipping_address") or {}).get("last_name") or "").strip().lower()
-    for fn in os.listdir(ARCHIVE_DIR):
-        if fn.lower().endswith(".pdf") and not fn.startswith("ordine_"):
-            full = os.path.join(ARCHIVE_DIR, fn)
-            try:
-                txt = "".join(pg.extract_text() or "" for pg in PdfReader(full).pages).lower()
-                if f"#{clean_id}" in txt or (len(cognome) >= 4 and cognome in txt):
-                    subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-silent", full], check=False)
-                    return
-            except Exception:
-                pass
+def genera_o_recupera_ldv(target_orders):
+    da_creare = []
+    for o in target_orders:
+        cid = o.get("name", "").replace("#", "").strip()
+        ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+        if os.path.exists(ldv_path):
+            mostra_popup(f"LDV già creata per l'ordine #{cid}. Avvio solo la ristampa!")
+        else:
+            da_creare.append(o)
+
+    if da_creare:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(storage_state=AUTH_FILE, accept_downloads=True)
+            page = context.new_page()
+
+            for o in da_creare:
+                order_name = o.get("name", "")
+                cid = order_name.replace("#", "").strip()
+                ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+                print(f"Generazione LDV su Spedisci.online per {order_name}...")
+
+                page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
+                page.wait_for_timeout(3000)
+
+                target_f = page
+                for f in page.frames:
+                    if f.locator("tr", has_text=order_name).count() > 0 or f.locator("tr", has_text=cid).count() > 0:
+                        target_f = f
+                        break
+
+                row = target_f.locator("tr", has_text=order_name).first
+                if row.count() == 0:
+                    row = target_f.locator("tr", has_text=cid).first
+
+                if row.count() > 0:
+                    cb = row.locator('input[type="checkbox"]').first
+                    if cb.is_enabled():
+                        cb.check()
+                        btn = target_f.locator('text="Spedisci selezionati"').first
+                        if btn.count() > 0:
+                            btn.click()
+                            page.wait_for_timeout(6000)
+                    else:
+                        mostra_popup(f"LDV già creata su Spedisci.online per l'ordine #{cid}. Scarico e ristampo!")
+
+                page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
+                page.wait_for_timeout(4000)
+
+                ship_f = page
+                for f in page.frames:
+                    if f.locator("tr", has_text=cid).count() > 0:
+                        ship_f = f
+                        break
+
+                ship_row = ship_f.locator("tr", has_text=cid).first
+                if ship_row.count() == 0:
+                    print(f"Spedizione #{cid} non ancora trovata in /shippings.")
+                    continue
+
+                print_btn = ship_row.locator('a[title*="Stampa" i], button[title*="Stampa" i], a:has-text("Stampa"), button:has-text("Stampa"), a[href*="label"], a[href*="pdf"], a[href*="print"]').first
+                pdf_bytes = None
+                try:
+                    with page.expect_download(timeout=8000) as dl_info:
+                        print_btn.click()
+                    with open(dl_info.value.path(), "rb") as f:
+                        pdf_bytes = f.read()
+                except Exception:
+                    try:
+                        with context.expect_page(timeout=8000) as np_info:
+                            print_btn.click()
+                        pdf_pg = np_info.value
+                        pdf_pg.wait_for_load_state("networkidle")
+                        resp = context.request.get(pdf_pg.url)
+                        if resp.ok:
+                            pdf_bytes = resp.body()
+                        pdf_pg.close()
+                    except Exception as e:
+                        print(f"Errore download PDF #{cid}: {e}")
+
+                if pdf_bytes:
+                    with open(ldv_path, "wb") as f_out:
+                        f_out.write(pdf_bytes)
+                    print(f"LDV salvata: {ldv_path}")
+
+            browser.close()
+
+    for o in target_orders:
+        cid = o.get("name", "").replace("#", "").strip()
+        ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+        if os.path.exists(ldv_path):
+            subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-silent", ldv_path], check=False)
+        crea_e_stampa_ddt(o, cid)
+        evadi_ordine(o["id"])
 
 
 comando = sys.argv[1].strip() if len(sys.argv) > 1 else "nuovi"
@@ -84,21 +168,11 @@ orders = get_orders()
 
 if comando == "nuovi":
     nuovi = [o for o in orders if not o.get("fulfillment_status") and not o.get("cancelled_at")]
-    if os.path.exists("process_orders.py"):
-        try:
-            subprocess.run(["py", "process_orders.py"], check=False, timeout=120)
-        except Exception:
-            pass
-    for o in nuovi:
-        cid = o.get("name", "").replace("#", "").strip()
-        evadi_ordine(o["id"])
-        crea_e_stampa_ddt(o, cid)
+    genera_o_recupera_ldv(nuovi)
     print(f"Elaborati {len(nuovi)} nuovi ordini.")
 else:
     cid = comando.replace("#", "").strip()
     target = next((o for o in orders if o.get("name", "").replace("#", "").strip() == cid), None)
     if target:
-        evadi_ordine(target["id"])
-        crea_e_stampa_ddt(target, cid)
-        trova_e_stampa_ldv(target, cid)
-        print(f"Ordine #{cid} evaso e ristampato.")
+        genera_o_recupera_ldv([target])
+        print(f"Ordine #{cid} completato.")
