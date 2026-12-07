@@ -118,57 +118,50 @@ def crea_e_stampa_ddt(order, clean_id):
     items = [(i.get("quantity", 1), i.get("title", "")) for i in order.get("line_items", [])]
     crea_e_stampa_ddt_dati(clean_id, "SHOPIFY", nome, ind, citta, tel, items)
 def parse_tiktok_row(row):
-    tds = row.locator(":scope > td")
-    if tds.count() < 8:
-        return {"id": ""}
-
-    data_str = tds.nth(1).inner_text().strip()
-    col_ord = tds.nth(2).inner_text()
-    m_id = re.search(r'\b(\d{15,22})\b', col_ord)
+    txt = row.inner_text()
+    m_id = re.search(r'\b(\d{15,22})\b', txt)
     cid = m_id.group(1) if m_id else ""
     if not cid:
         return {"id": ""}
 
-    dest_lines = [l.strip() for l in tds.nth(3).inner_text().splitlines() if l.strip()]
+    m_dt = re.search(r'(\d{2}/\d{2}(?:/\d{2,4})?(?:\s+\d{2}:\d{2})?)', txt)
+    data_str = m_dt.group(1) if m_dt else ""
+    m_tot = re.search(r'(\d+[.,]\d{2}\s*€)', txt)
+    tot_str = m_tot.group(1) if m_tot else ""
+
+    tds = row.locator(":scope > td")
+    dest_lines = []
+    if tds.count() >= 4:
+        dest_lines = [l.strip() for l in tds.nth(3).inner_text().splitlines() if l.strip()]
     nome = dest_lines[0] if len(dest_lines) > 0 else "Cliente TikTok"
-    indirizzo = dest_lines[1] if len(dest_lines) > 1 else ""
+    ind = dest_lines[1] if len(dest_lines) > 1 else ""
     citta = dest_lines[2] if len(dest_lines) > 2 else ""
     tel = dest_lines[3] if len(dest_lines) > 3 else ""
 
-    tot_str = tds.nth(4).inner_text().strip()
-    n_sped = tds.nth(7).inner_text().strip()
-
-    chk = tds.nth(0).locator('input[type="checkbox"]').first
+    chk = row.locator('input[type="checkbox"]').first
     chk_attiva = chk.count() > 0 and chk.is_enabled()
 
-    evaso = bool(n_sped) or not chk_attiva
-    da_spedire = not evaso
+    trk, corr = "", ""
+    m_trk = re.search(r'\b([A-Z]{2}\d{7,20}[A-Z0-9]*)\b', txt)
+    if m_trk:
+        trk = m_trk.group(1)
+    for c_name in ["GLS", "BRT", "SDA", "POSTE", "DHL", "UPS", "INPOST"]:
+        if c_name.lower() in txt.lower():
+            corr = c_name
+            break
 
-    corr = ""
-    if n_sped.upper().startswith("CR"):
-        corr = "GLS"
-    elif n_sped.upper().startswith("BR"):
-        corr = "BRT"
-
-    if n_sped and cid:
+    evaso = bool(trk) or not chk_attiva
+    if trk and cid:
         with open(os.path.join(ARCHIVE_DIR, f"track_{cid}.txt"), "w", encoding="utf-8") as f:
-            f.write(f"{n_sped}|{corr}")
+            f.write(f"{trk}|{corr}")
 
     return {
-        "id": cid,
-        "canale": "TikTok",
-        "cliente": nome,
-        "indirizzo": indirizzo,
-        "citta": citta,
-        "tel": tel,
-        "items": [],
-        "totale": tot_str,
-        "data": data_str,
-        "da_spedire": da_spedire,
-        "ldv_creata": evaso,
-        "evaso": evaso,
-        "tracking": n_sped,
-        "corriere": corr
+        "id": cid, "canale": "TikTok", "cliente": nome, "indirizzo": ind,
+        "citta": citta, "tel": tel, "totale": tot_str, "data": data_str,
+        "items": [("1", "Articolo TikTok Shop")],
+        "da_spedire": not evaso,
+        "ldv_creata": evaso or os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")),
+        "evaso": evaso, "tracking": trk, "corriere": corr
     }
 
 
@@ -263,23 +256,27 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                         except Exception:
                             pass
 
-                    righe_tt = page.locator("table tbody tr").filter(has=page.locator(":scope > td:nth-child(8)"))
+                    righe_tt = page.locator("table tbody tr")
                     da_spedire_tt = []
                     spuntati_tt = 0
+                    visti = set()
                     for idx in range(righe_tt.count()):
                         r_el = righe_tt.nth(idx)
                         info = parse_tiktok_row(r_el)
-                        if not info["id"]:
+                        if not info["id"] or info["id"] in visti:
                             continue
+                        visti.add(info["id"])
                         if isinstance(target_singolo, str) and info["id"] != target_singolo:
                             continue
                         if isinstance(target_singolo, str) and info["id"] == target_singolo and not info["da_spedire"]:
                             mostra_popup(f"LDV già creata per l'ordine TikTok #{info['id']}. Avvio solo la ristampa!")
                             da_spedire_tt.append(info)
                         elif info["da_spedire"]:
-                            r_el.locator('input[type="checkbox"]').first.check()
-                            spuntati_tt += 1
-                            da_spedire_tt.append(info)
+                            chk = r_el.locator('input[type="checkbox"]').first
+                            if chk.count() > 0 and chk.is_enabled():
+                                chk.check()
+                                spuntati_tt += 1
+                                da_spedire_tt.append(info)
 
                     if spuntati_tt > 0:
                         btn_tt = page.locator('button:has-text("Spedisci selezionati"), a:has-text("Spedisci selezionati")').first
@@ -328,6 +325,7 @@ def aggiorna_stato_web(orders_shopify):
         return
 
     lista_tt = []
+    visti_tt = set()
     if os.path.exists(PROFILE_DIR):
         try:
             with sync_playwright() as p:
@@ -346,15 +344,18 @@ def aggiorna_stato_web(orders_shopify):
                             page.wait_for_load_state("networkidle", timeout=10000)
                         except Exception:
                             pass
-                    righe_tt = page.locator("table tbody tr").filter(has=page.locator(":scope > td:nth-child(8)"))
-                    for idx in range(min(righe_tt.count(), 25)):
+                    righe_tt = page.locator("table tbody tr")
+                    for idx in range(righe_tt.count()):
                         info = parse_tiktok_row(righe_tt.nth(idx))
-                        if info["id"]:
+                        if info["id"] and info["id"] not in visti_tt:
+                            visti_tt.add(info["id"])
                             tf = os.path.join(ARCHIVE_DIR, f"track_{info['id']}.txt")
                             if not info["tracking"] and os.path.exists(tf):
                                 d = open(tf, encoding="utf-8").read().split("|")
                                 info["tracking"], info["corriere"] = d[0], (d[1] if len(d) > 1 else "")
                             lista_tt.append(info)
+                            if len(lista_tt) >= 25:
+                                break
                 context.close()
         except Exception as e:
             print(f"Sync TikTok: {e}")
