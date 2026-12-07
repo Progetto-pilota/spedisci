@@ -283,7 +283,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                     cognome = ((o.get("shipping_address") or {}).get("last_name") or "").strip()
                     scarica_ldv_da_shippings(page, context, cid, cognome)
 
-                        if not target_singolo or isinstance(target_singolo, str):
+                if not target_singolo or isinstance(target_singolo, str):
                 page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                 if "/login" not in page.url:
                     imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa")').first
