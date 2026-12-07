@@ -1,4 +1,4 @@
-import os, sys, html, base64, ctypes, subprocess, requests
+import os, re, sys, html, base64, ctypes, subprocess, requests
 from playwright.sync_api import sync_playwright
 
 SHOPIFY_CLIENT_ID = os.environ["SHOPIFY_CLIENT_ID"]
@@ -74,6 +74,17 @@ def crea_e_stampa_ddt(order, clean_id):
     subprocess.run([EDGE_PATH, "--headless", "--disable-gpu", f"--print-to-pdf={path}", html_path], check=False)
     if PRINTER_DDT and os.path.exists(path):
         subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_DDT, "-silent", path], check=False)
+
+
+def estrai_e_salva_tracking(ship_row, cid):
+    testo_riga = ship_row.inner_text()
+    m_track = re.search(r'\b([A-Z0-9]{9,22})\b', testo_riga)
+    if m_track:
+        trk = m_track.group(1)
+        corr = next((c for c in ["Poste Italiane", "BRT", "GLS", "SDA", "DHL", "UPS", "FedEx", "InPost"] if c.lower() in testo_riga.lower()), "")
+        with open(os.path.join(ARCHIVE_DIR, f"track_{cid}.txt"), "w", encoding="utf-8") as ft:
+            ft.write(f"{trk}|{corr}")
+        print(f"Tracking trovato per #{cid}: {trk} ({corr})")
 def genera_o_recupera_ldv(target_orders, solo_uno=False):
     da_creare = []
     for o in target_orders:
@@ -87,7 +98,7 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
 
     if da_creare:
         with sync_playwright() as p:
-            context = p.chromium.launch_persistent_context(PROFILE_DIR, headless=False, accept_downloads=True)
+            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False, accept_downloads=True)
             page = context.pages[0] if context.pages else context.new_page()
             page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
             if "/login" in page.url:
@@ -167,6 +178,8 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
                     print(f"Spedizione #{cid} non trovata in /shippings.")
                     continue
 
+                estrai_e_salva_tracking(ship_row, cid)
+
                 print_btn = ship_row.locator('a[title*="Stampa" i], button[title*="Stampa" i], a:has-text("Stampa"), button:has-text("Stampa"), a[href*="label"], a[href*="pdf"], a[href*="print"]').first
                 pdf_bytes = None
                 try:
@@ -200,7 +213,12 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
         if os.path.exists(ldv_path):
             subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-silent", ldv_path], check=False)
         crea_e_stampa_ddt(o, cid)
-        evadi_ordine(o["id"])
+        trk, corr = "", ""
+        t_file = os.path.join(ARCHIVE_DIR, f"track_{cid}.txt")
+        if os.path.exists(t_file):
+            dati = open(t_file, encoding="utf-8").read().split("|")
+            trk, corr = dati[0], (dati[1] if len(dati) > 1 else "")
+        evadi_ordine(o["id"], trk, corr)
 
 
 comando = sys.argv[1].strip() if len(sys.argv) > 1 else "nuovi"
