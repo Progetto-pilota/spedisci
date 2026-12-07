@@ -80,51 +80,70 @@ def genera_o_recupera_ldv(target_orders):
     if da_creare:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
-            context = browser.new_context(storage_state=AUTH_FILE, accept_downloads=True)
+            context = browser.new_context(storage_state=AUTH_FILE if os.path.exists(AUTH_FILE) else None, accept_downloads=True)
             page = context.new_page()
+
+            page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
+            if "/login" in page.url:
+                page.locator('input[type="text"], input[type="email"], input[name*="user"], input[name*="email"]').first.fill(os.environ.get("SPEDISCI_USER", ""))
+                page.locator('input[type="password"]').first.fill(os.environ.get("SPEDISCI_PASS", ""))
+                page.locator('button[type="submit"], input[type="submit"]').first.click()
+                page.wait_for_load_state("networkidle")
+                context.storage_state(path=AUTH_FILE)
 
             for o in da_creare:
                 order_name = o.get("name", "")
                 cid = order_name.replace("#", "").strip()
+                cognome = ((o.get("shipping_address") or {}).get("last_name") or "").strip()
                 ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
-                print(f"Generazione LDV su Spedisci.online per {order_name}...")
+                print(f"Generazione LDV su Spedisci.online per {order_name} ({cognome})...")
 
                 page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
-                page.wait_for_timeout(3000)
+                page.wait_for_timeout(4000)
 
                 target_f = page
                 for f in page.frames:
-                    if f.locator("tr", has_text=order_name).count() > 0 or f.locator("tr", has_text=cid).count() > 0:
+                    if f.locator("tr", has_text=cid).count() > 0 or (cognome and f.locator("tr", has_text=cognome).count() > 0):
                         target_f = f
                         break
 
-                row = target_f.locator("tr", has_text=order_name).first
-                if row.count() == 0:
-                    row = target_f.locator("tr", has_text=cid).first
+                row = target_f.locator("tr", has_text=cid).first
+                if row.count() == 0 and cognome:
+                    row = target_f.locator("tr", has_text=cognome).first
 
                 if row.count() > 0:
                     cb = row.locator('input[type="checkbox"]').first
                     if cb.is_enabled():
                         cb.check()
-                        btn = target_f.locator('text="Spedisci selezionati"').first
+                        page.wait_for_timeout(1000)
+                        btn = target_f.locator('button:has-text("Spedisci"), a:has-text("Spedisci"), text="Spedisci selezionati"').first
                         if btn.count() > 0:
                             btn.click()
+                            page.wait_for_timeout(3000)
+                            conf = target_f.locator('button:has-text("Conferma"), button:has-text("Crea"), button:has-text("Sì"), button:has-text("Procedi")').first
+                            if conf.count() > 0:
+                                conf.click()
                             page.wait_for_timeout(6000)
                     else:
                         mostra_popup(f"LDV già creata su Spedisci.online per l'ordine #{cid}. Scarico e ristampo!")
+                else:
+                    print(f"Riga non trovata in /shopify per #{cid}. URL attuale: {page.url}")
 
                 page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
                 page.wait_for_timeout(4000)
 
                 ship_f = page
                 for f in page.frames:
-                    if f.locator("tr", has_text=cid).count() > 0:
+                    if f.locator("tr", has_text=cid).count() > 0 or (cognome and f.locator("tr", has_text=cognome).count() > 0):
                         ship_f = f
                         break
 
                 ship_row = ship_f.locator("tr", has_text=cid).first
+                if ship_row.count() == 0 and cognome:
+                    ship_row = ship_f.locator("tr", has_text=cognome).first
+
                 if ship_row.count() == 0:
-                    print(f"Spedizione #{cid} non ancora trovata in /shippings.")
+                    print(f"Spedizione #{cid} ({cognome}) non ancora trovata in /shippings.")
                     continue
 
                 print_btn = ship_row.locator('a[title*="Stampa" i], button[title*="Stampa" i], a:has-text("Stampa"), button:has-text("Stampa"), a[href*="label"], a[href*="pdf"], a[href*="print"]').first
@@ -161,6 +180,7 @@ def genera_o_recupera_ldv(target_orders):
             subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-silent", ldv_path], check=False)
         crea_e_stampa_ddt(o, cid)
         evadi_ordine(o["id"])
+
 
 
 comando = sys.argv[1].strip() if len(sys.argv) > 1 else "nuovi"
