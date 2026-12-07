@@ -26,4 +26,7 @@ jobs:
           SPEDISCI_PASS: ${{ secrets.SPEDISCI_PASS }}
           PRINTER_DDT: ${{ secrets.PRINTER_DDT }}
           PRINTER_LDV: ${{ secrets.PRINTER_LDV }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+
         run: py pannello_runner.py "${{ github.event.inputs.comando }}"
