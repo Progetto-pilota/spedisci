@@ -283,7 +283,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                                 scarica_ldv_da_shippings(page, context, cid, cognome)
                             ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
                             if os.path.exists(ldv_p):
-                                subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-print-settings", "noscale,portrait", "-silent", ldv_path], check=False)
+                                subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-print-settings", "noscale,portrait", "-silent", ldv_p], check=False)
                             crea_e_stampa_ddt_dati(cid, "TIKTOK SHOP", info["cliente"], info["indirizzo"], info["citta"], info["tel"], info["items"])
                             tiktok_elaborati.append(info)
 
