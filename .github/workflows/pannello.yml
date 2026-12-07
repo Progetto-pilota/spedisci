@@ -4,13 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       comando:
-        description: 'nuovi oppure numero ordine'
+        description: 'Comando da eseguire (nuovi, aggiorna o numero ordine)'
         required: true
         default: 'nuovi'
 
-concurrency:
-  group: pannello-ordini
-  cancel-in-progress: true
+permissions:
+  contents: write
 
 jobs:
   esegui:
@@ -19,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Esegui comando dal pannello web
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHOPIFY_SHOP: ${{ secrets.SHOPIFY_SHOP }}
           SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
           SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
