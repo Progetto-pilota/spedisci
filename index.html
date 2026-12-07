@@ -195,8 +195,8 @@ async function avvia(comando) {
 
     if (res.status === 204) {
       mostra("✅ Comando inviato! Il runner sta elaborando (aggiornamento automatico tra 15s)...", "ok");
-      setTimeout(caricaElenco, 15000);
-      setTimeout(caricaElenco, 30000);
+      setTimeout(caricaElenco, 25000);
+      setTimeout(caricaElenco, 45000);
     } else {
       const errTxt = await res.text();
       mostra("❌ Errore GitHub (" + res.status + "): " + errTxt, "err");
