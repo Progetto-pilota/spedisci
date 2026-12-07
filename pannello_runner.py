@@ -11,7 +11,7 @@ BASE_SPEDISCI = base64.b64decode("aHR0cHM6Ly9hbmdlbC5zcGVkaXNjaS5vbmxpbmU=").dec
 
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
 EDGE_PATH = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-AUTH_FILE = r"C:\actions-runner\spedisci_auth.json"
+PROFILE_DIR = r"C:\actions-runner\spedisci_profilo"
 ARCHIVE_DIR = os.path.join(os.path.expanduser("~"), "Desktop", "archivio_pdf")
 os.makedirs(ARCHIVE_DIR, exist_ok=True)
 
@@ -73,21 +73,21 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
         if os.path.exists(ldv_path):
             if solo_uno:
                 mostra_popup(f"LDV già creata per l'ordine #{cid}. Avvio solo la ristampa!")
-            else:
+        else:
             da_creare.append(o)
 
     if da_creare:
         with sync_playwright() as p:
-            context = p.chromium.launch_persistent_context(r"C:\actions-runner\spedisci_profilo", headless=True, accept_downloads=True)
+            context = p.chromium.launch_persistent_context(PROFILE_DIR, headless=True, accept_downloads=True)
             page = context.pages[0] if context.pages else context.new_page()
             page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
             if "/login" in page.url:
                 mostra_popup("Spedisci.online disconnesso (sessione aperta altrove o 2FA scaduto)!")
                 context.close()
                 return
+
             try:
                 page.wait_for_selector("tr:has-text('#')", timeout=15000)
-
             except Exception:
                 sync_btn = page.locator('button:has-text("Sincronizza"), button:has-text("Aggiorna"), a:has-text("Sincronizza")').first
                 if sync_btn.count() > 0:
@@ -183,7 +183,6 @@ def genera_o_recupera_ldv(target_orders, solo_uno=False):
                         f_out.write(pdf_bytes)
                     print(f"LDV salvata: {ldv_path}")
 
-            context.storage_state(path=AUTH_FILE)
             context.close()
 
     for o in target_orders:
