@@ -679,7 +679,9 @@ def sincronizza_dashboard_web(orders_shopify):
 
 
 if __name__ == "__main__":
-    comando = sys.argv[1].strip() if len(sys.argv) > 1 else "nuovi"
+    arg_raw = sys.argv[1].strip() if len(sys.argv) > 1 else ""
+    comando = arg_raw if arg_raw else "nuovi"
+    print(f"[AVVIO] Comando ricevuto: '{comando}'")
     ordini_attuali = get_shopify_orders()
 
     if comando == "aggiorna":
@@ -689,9 +691,21 @@ if __name__ == "__main__":
         sincronizza_dashboard_web(get_shopify_orders())
     else:
         cid_cercato = comando.replace("#", "").strip()
-        target_shop = next(
-            (o for o in ordini_attuali if o.get("name", "").replace("#", "").strip() == cid_cercato),
-            None,
-        )
-        elabora_spedizioni(ordini_attuali, target_shop if target_shop else cid_cercato)
+        is_tiktok_id = cid_cercato.isdigit() and len(cid_cercato) >= 14
+        if is_tiktok_id:
+            elabora_spedizioni(ordini_attuali, cid_cercato)
+        else:
+            target_shop = next(
+                (o for o in ordini_attuali if o.get("name", "").replace("#", "").strip() == cid_cercato),
+                None,
+            )
+            if not target_shop:
+                r_sing = requests.get(
+                    f"{BASE_SHOPIFY}/admin/api/2026-10/orders.json?name=%23{cid_cercato}&status=any",
+                    headers={"X-Shopify-Access-Token": get_shopify_token()},
+                    timeout=15,
+                )
+                trovati = r_sing.json().get("orders", []) if r_sing.status_code == 200 else []
+                target_shop = trovati[0] if trovati else {"id": 0, "name": f"#{cid_cercato}"}
+            elabora_spedizioni(ordini_attuali, target_shop)
         sincronizza_dashboard_web(get_shopify_orders())
