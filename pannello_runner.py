@@ -406,7 +406,6 @@ def aggiorna_stato_web(orders_shopify):
                 page.wait_for_timeout(3000)
                 if "/login" in page.url:
                     mostra_popup("Spedisci.online disconnesso: rinnova la sessione Edge per vedere TikTok!")
-                else:
                     prepara_e_importa_tiktok(page)
                     righe_tt = page.locator("table tbody tr")
                     for idx in range(righe_tt.count()):
