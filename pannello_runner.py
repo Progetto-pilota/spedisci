@@ -306,10 +306,10 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                             da_spedire_tt.append(info)
                         elif info["da_spedire"]:
                             chk = r_el.locator('input[type="checkbox"]').first
-                            if chk.count() > 0 and chk.is_enabled():
-                                chk.check()
-                                spuntati_tt += 1
-                                da_spedire_tt.append(info)
+                        if chk.count() > 0 and chk.is_enabled():
+                            chk.check()
+                            spuntati_tt += 1
+                            da_spedire_tt.append(info)
 
                         if spuntati_tt > 0:
                             btn_tt = page.locator('button:has-text("Spedisci selezionati"), a:has-text("Spedisci selezionati")').first
@@ -320,18 +320,17 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                         if conf_tt.count() > 0:
                                 conf_tt.click()
                             page.wait_for_timeout(7000)
-
-                    if da_spedire_tt:
-                        page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
-                        page.wait_for_timeout(3000)
+                        if da_spedire_tt:
+                            page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
+                            page.wait_for_timeout(3000)
                         for info in da_spedire_tt:
                             cid = info["id"]
                             cognome = info["cliente"].split()[-1] if info["cliente"] else ""
-                            if not os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")):
-                                scarica_ldv_da_shippings(page, context, cid, cognome)
+                        if not os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")):
+                            scarica_ldv_da_shippings(page, context, cid, cognome)
                             ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
-                            if os.path.exists(ldv_p):
-                                subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-print-settings", "noscale,portrait", "-silent", ldv_p], check=False)
+                        if os.path.exists(ldv_p):
+                            subprocess.run([SUMATRA_PATH, "-print-to", PRINTER_LDV, "-print-settings", "noscale,portrait", "-silent", ldv_p], check=False)
                             stampa_ddt_tiktok_seller(page, context, cid)
                             tiktok_elaborati.append(info)
 
