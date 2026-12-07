@@ -39,8 +39,6 @@ def get_orders():
                      headers={"X-Shopify-Access-Token": get_token()}, timeout=15)
     r.raise_for_status()
     return r.json().get("orders", [])
-
-
 def evadi_ordine(oid_num, tracking="", corriere=""):
     h = {"X-Shopify-Access-Token": get_token(), "Content-Type": "application/json"}
     r = requests.get(f"{BASE_SHOPIFY}/admin/api/2025-01/orders/{oid_num}/fulfillment_orders.json", headers=h, timeout=15)
@@ -306,8 +304,6 @@ def elabora_tutto(orders_shopify, target_singolo=None):
         evadi_ordine(o["id"], trk, corr)
 
     return tiktok_elaborati
-
-
 def aggiorna_stato_web(orders_shopify):
     gh_token = os.environ.get("GITHUB_TOKEN", "")
     if not gh_token:
@@ -359,3 +355,41 @@ def aggiorna_stato_web(orders_shopify):
         lista_shop.append({
             "id": cid, "canale": "Shopify", "cliente": cli,
             "totale": f"{o.get('total_price','')} {o.get('currency','EUR')}",
+            "data": (o.get("created_at") or "")[:10],
+            "ldv_creata": ldv_ok or bool(trk),
+            "evaso": o.get("fulfillment_status") == "fulfilled",
+            "tracking": trk, "corriere": corr
+        })
+
+    api_url = base64.b64decode("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9Qcm9nZXR0by1waWxvdGEvc3BlZGlzY2kvY29udGVudHMvc3RhdG9fb3JkaW5pLmpzb24=").decode()
+    hdr = {"Authorization": f"Bearer {gh_token}", "Accept": "application/vnd.github+json"}
+    sha = None
+    g = requests.get(api_url, headers=hdr, timeout=15)
+    if g.status_code == 200:
+        sha = g.json().get("sha")
+    content_b64 = base64.b64encode(json.dumps({"orders": lista_tt + lista_shop}, ensure_ascii=False).encode("utf-8")).decode("utf-8")
+    body = {"message": "Aggiorna stato ordini Shopify + TikTok", "content": content_b64}
+    if sha:
+        body["sha"] = sha
+    requests.put(api_url, headers=hdr, json=body, timeout=15)
+
+
+comando = sys.argv[1].strip() if len(sys.argv) > 1 else "nuovi"
+orders = get_orders()
+
+if comando == "aggiorna":
+    aggiorna_stato_web(orders)
+    print("Elenco Shopify + TikTok aggiornato.")
+elif comando == "nuovi":
+    elabora_tutto(orders, target_singolo=None)
+    aggiorna_stato_web(get_orders())
+    print("Elaborazione nuovi ordini completata.")
+else:
+    cid = comando.replace("#", "").strip()
+    target_shop = next((o for o in orders if o.get("name", "").replace("#", "").strip() == cid), None)
+    if target_shop:
+        elabora_tutto(orders, target_singolo=target_shop)
+    else:
+        elabora_tutto(orders, target_singolo=cid)
+    aggiorna_stato_web(get_orders())
+    print(f"Ordine #{cid} completato.")
