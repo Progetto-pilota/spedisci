@@ -318,7 +318,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
                             page.wait_for_timeout(3000)
                             conf_tt = page.locator('button:has-text("Conferma"), button:has-text("Crea"), button:has-text("Sì"), button:has-text("Procedi")').first
                         if conf_tt.count() > 0:
-                                conf_tt.click()
+                            conf_tt.click()
                             page.wait_for_timeout(7000)
                         if da_spedire_tt:
                             page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
