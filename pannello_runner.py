@@ -10,7 +10,7 @@ BASE_SHOPIFY = base64.b64decode("aHR0cHM6Ly9taWFjYXJhbWlzcy5teXNob3BpZnkuY29t").
 BASE_SPEDISCI = base64.b64decode("aHR0cHM6Ly9hbmdlbC5zcGVkaXNjaS5vbmxpbmU=").decode()
 
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
-PROFILE_DIR = r"C:\actions-runner\spedisci_profilo_chrome"
+PROFILE_DIR = r"C:\actions-runner\spedisci_profilo"
 PROFILE_DIR = r"C:\actions-runner\spedisci_profilo"
 ARCHIVE_DIR = os.path.join(os.path.expanduser("~"), "Desktop", "archivio_pdf")
 os.makedirs(ARCHIVE_DIR, exist_ok=True)
@@ -240,7 +240,7 @@ def elabora_tutto(orders_shopify, target_singolo=None):
     tiktok_elaborati = []
     if os.path.exists(PROFILE_DIR):
         with sync_playwright() as p:
-            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="chrome", headless=False, accept_downloads=True)
+            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False, accept_downloads=True)
             page = context.pages[0] if context.pages else context.new_page()
 
             if nuovi_shop:
@@ -371,7 +371,7 @@ def aggiorna_stato_web(orders_shopify):
     if os.path.exists(PROFILE_DIR):
         try:
             with sync_playwright() as p:
-                context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="chrome", headless=False)
+                context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
                 page = context.pages[0] if context.pages else context.new_page()
                 page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                 if "/login" in page.url:
@@ -414,7 +414,7 @@ def aggiorna_stato_web(orders_shopify):
     if os.path.exists(PROFILE_DIR):
         try:
             with sync_playwright() as p:
-                context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="chrome", headless=False)
+                context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
                 page = context.pages[0] if context.pages else context.new_page()
                 page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                 if "/login" in page.url:
