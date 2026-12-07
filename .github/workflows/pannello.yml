@@ -1,6 +1,10 @@
 name: Pannello Controllo Ordini
 
 on:
+concurrency:
+  group: pannello-ordini
+  cancel-in-progress: true
+
   workflow_dispatch:
     inputs:
       comando:
