@@ -301,57 +301,34 @@ def assicura_login_spedisci(page):
 
     return "/login" not in page.url
 def imposta_vista_tabella_spedisci(page, esegui_import=False):
-    from datetime import datetime, timedelta
-    oggi = datetime.now()
-    tre_giorni_fa = oggi - timedelta(days=3)
-    d_start = tre_giorni_fa.strftime("%d/%m/%Y")
-    d_end = oggi.strftime("%d/%m/%Y")
-
-    # 1. Imposta l'intervallo "Ultimi 3 giorni" tramite il daterangepicker (senza rompere il DOM)
-    try:
-        applicato = page.evaluate(f"""() => {{
-            const inp = document.querySelector('input[name*="date"], input[id*="date"], .daterange');
-            if (!inp) return false;
-            if (window.jQuery && window.jQuery(inp).data('daterangepicker')) {{
-                const drp = window.jQuery(inp).data('daterangepicker');
-                drp.setStartDate('{d_start}');
-                drp.setEndDate('{d_end}');
-                window.jQuery(inp).trigger('apply.daterangepicker', drp);
-                return true;
-            }}
-            return false;
-        }}""")
-        if applicato:
-            print(f"[DATE] Impostato intervallo ultimi 3 giorni: {d_start} - {d_end}")
-            page.wait_for_timeout(2000)
-        else:
-            # Fallback: clicca sul picker e sceglie "Ultimi 7 giorni" se presente
-            data_inp = page.locator('input[name*="date"], input[id*="date"], .daterange').first
-            if data_inp.count() > 0:
-                data_inp.click()
-                page.wait_for_timeout(800)
-                opz = page.locator('.daterangepicker li:has-text("7 giorni"), .daterangepicker li:has-text("Last 7")').first
-                if opz.count() > 0 and opz.is_visible():
-                    opz.click()
-                    page.wait_for_timeout(2000)
-    except Exception as e:
-        print(f"[DATE] Nota filtro data: {e}")
-
-    # 2. Clicca "Importa" per scaricare gli ordini degli ultimi 3 giorni
     if esegui_import:
         imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa"), input[value*="Importa"]').first
         if imp_btn.count() > 0:
             imp_btn.scroll_into_view_if_needed()
             imp_btn.click(force=True)
             page.wait_for_timeout(2000)
+
+            # Stampa nei log l'HTML del modale aperto e del campo import_dateFrom
+            html_modale = page.evaluate("""() => {
+                const mod = document.querySelector('.modal.show, .modal[style*="block"], .swal2-popup, #import_dateFrom');
+                if (!mod) return 'NESSUN MODALE TROVATO';
+                const box = mod.closest('.modal, form') || mod.parentElement;
+                return box ? box.innerHTML.slice(0, 1500) : mod.outerHTML;
+            }""")
+            print("[DEBUG MODALE IMPORTA]:", html_modale)
+
             conf_imp = page.locator('.modal button:has-text("Importa"), .modal button:has-text("Conferma"), .swal2-confirm').first
             if conf_imp.count() > 0 and conf_imp.is_visible():
                 conf_imp.click(force=True)
             page.wait_for_timeout(12000)
-            try:
-                page.wait_for_load_state("networkidle", timeout=10000)
-            except Exception:
-                pass
+
+    sel_len = page.locator('select[name*="length"], .dataTables_length select').first
+    if sel_len.count() > 0:
+        try:
+            sel_len.select_option("100")
+            page.wait_for_timeout(2500)
+        except Exception:
+            pass
 
     # 3. Mostra 100 elementi nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
