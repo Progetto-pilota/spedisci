@@ -305,52 +305,31 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
     from datetime import datetime, timedelta
     oggi = datetime.now()
     tre_giorni_fa = oggi - timedelta(days=3)
-    d_start = tre_giorni_fa.strftime("%d/%m/%Y")
-    d_end = oggi.strftime("%d/%m/%Y")
+    d_start_full = tre_giorni_fa.strftime("%d/%m/%Y 12:00 am")
 
     if esegui_import:
-        try:
-            # 1. Clicca sul selettore data nella sezione in alto "Seleziona sito e la data..."
-            sez_import = page.locator('div:has-text("Seleziona sito e la data")').last
-            el_data = sez_import.locator(f'span:visible:has-text("{d_end}"), div:visible:has-text("{d_end} - {d_end}")').last
-            if el_data.count() == 0:
-                el_data = page.locator(f'span:visible:has-text("{d_end} - {d_end}")').first
+        # Imposta direttamente l'input nascosto #import_dateFrom usato dal tasto blu Importa
+        page.evaluate(f"""() => {{
+            const df = document.querySelector('#import_dateFrom');
+            if (df) {{
+                df.value = '{d_start_full}';
+                df.dispatchEvent(new Event('change', {{ bubbles: true }}));
+            }}
+        }}""")
+        page.wait_for_timeout(500)
 
-            if el_data.count() > 0:
-                box = el_data.bounding_box()
-                if box:
-                    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-                    page.wait_for_timeout(800)
+        # Clicca sul pulsante blu "Importa" e attende 12 secondi
+        imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
+        if imp_btn.count() > 0:
+            imp_btn.click()
+            print(f"[IMPORTA] Impostato import_dateFrom={d_start_full} e cliccato Importa...")
+            page.wait_for_timeout(12000)
+            try:
+                page.wait_for_load_state("networkidle", timeout=10000)
+            except Exception:
+                pass
 
-                    scelta = page.locator('.daterangepicker:visible li', has_text="Ultimi 3 giorni").first
-                    if scelta.count() > 0:
-                        scelta.click()
-                        page.wait_for_timeout(600)
-
-                    btn_conf = page.locator('.daterangepicker:visible button.applyBtn, .daterangepicker:visible .drp-buttons button.btn-primary, .daterangepicker:visible .drp-buttons button.btn-success').first
-                    if btn_conf.count() > 0 and btn_conf.is_visible():
-                        btn_conf.click()
-                        page.wait_for_timeout(600)
-
-            print(f"[DATE] Tentata selezione Ultimi 3 giorni ({d_start} - {d_end})")
-        except Exception as e:
-            print(f"[DATE] Nota selezione data: {e}")
-
-             # 2. Clicca sul pulsante blu "Importa" e attende che compaiano gli ordini
-        try:
-            imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
-            if imp_btn.count() > 0:
-                imp_btn.click()
-                print("[IMPORTA] Cliccato pulsante blu Importa, attendo 12 secondi...")
-                page.wait_for_timeout(12000)
-                try:
-                    page.wait_for_load_state("networkidle", timeout=10000)
-                except Exception:
-                    pass
-        except Exception as e:
-            print(f"[IMPORTA] Errore clic Importa: {e}")
-
-    # 3. Mostra 100 elementi nella tabella
+    # Mostra 100 elementi nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
         try:
@@ -358,7 +337,6 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
             page.wait_for_timeout(2500)
         except Exception:
             pass
-
 
 def estrai_dati_riga_tiktok(row):
     txt = row.inner_text().strip()
