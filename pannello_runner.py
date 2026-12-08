@@ -321,15 +321,14 @@ def imposta_vista_tabella_spedisci(page, esegui_import=False):
                     print(f"[DATE] Menu daterangepicker aperto, voci: {nomi_voci}")
 
                     # Clicca su "Ultimi 7 giorni" o "Ultimi 30 giorni" o la 3a voce del menu
-                    scelta = page.locator('.daterangepicker:visible li').filter(has_text=re.compile(r'7\s*giorni|7\s*days|settimana', re.I)).first
+                    scelta = page.locator('.daterangepicker:visible li', has_text="Ultimi 3 giorni").first
                     if scelta.count() > 0:
                         scelta.click()
-                        print(f"[DATE] Cliccata voce: {scelta.inner_text().strip()}")
+                        print("[DATE] Selezionato 'Ultimi 3 giorni'!")
                         page.wait_for_timeout(1000)
                     elif voci.count() >= 3:
-                        # Di solito: 0=Oggi, 1=Ieri, 2=Ultimi 7 giorni
                         voci.nth(2).click()
-                        print(f"[DATE] Cliccata 3a voce menu: {voci.nth(2).inner_text().strip()}")
+                        print("[DATE] Selezionata 3a voce menu ('Ultimi 3 giorni')!")
                         page.wait_for_timeout(1000)
             else:
                 print(f"[DATE] Elemento data '{oggi_str}' non trovato.")
