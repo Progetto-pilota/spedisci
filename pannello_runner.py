@@ -300,28 +300,43 @@ def assicura_login_spedisci(page):
         return gestisci_2fa_email(page)
 
     return "/login" not in page.url
-def imposta_vista_tabella_spedisci(page, esegui_import=True):
+def imposta_vista_tabella_spedisci(page, esegui_import=False):
     if esegui_import:
-        imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa"), input[value*="Importa"]').first
+        try:
+            # 1. Clicca sul box Data nella sezione "Seleziona sito e la data degli ordini da importare"
+            # È l'elemento visibile che contiene la data odierna (es. "08/12/2026 - 08/12/2026")
+            box_data = page.locator('div:has-text("Seleziona sito e la data")').locator('div, span, input, button').filter(has_text=re.compile(r'\d{2}/\d{2}/\d{4}\s*-\s*\d{2}/\d{2}/\d{4}')).last
+            if box_data.count() > 0:
+                box_data.click()
+                page.wait_for_timeout(800)
+
+                # Clicca su "Ultimi 7 giorni" (o "Last 7 Days") nel menu daterangepicker aperto
+                opz_7gg = page.locator('.daterangepicker:visible li').filter(has_text=re.compile(r'7\s*giorni|7\s*days', re.I)).first
+                if opz_7gg.count() > 0:
+                    opz_7gg.click()
+                    print("[DATE] Selezionato 'Ultimi 7 giorni' per l'importazione TikTok.")
+                    page.wait_for_timeout(800)
+                else:
+                    # Se non c'è il preset 7 giorni, clicca su "Applica" / "Apply"
+                    btn_app = page.locator('.daterangepicker:visible button.applyBtn').first
+                    if btn_app.count() > 0:
+                        btn_app.click()
+                        page.wait_for_timeout(500)
+        except Exception as e:
+            print(f"[DATE] Nota selezione data importazione: {e}")
+
+        # 2. Clicca sul pulsante azzurro "Importa"
+        imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa")').first
         if imp_btn.count() > 0:
-            imp_btn.scroll_into_view_if_needed()
-            imp_btn.click(force=True)
-            page.wait_for_timeout(2000)
+            imp_btn.click()
+            print("[IMPORTA] Cliccato pulsante Importa TikTok...")
+            page.wait_for_timeout(8000)
+            try:
+                page.wait_for_load_state("networkidle", timeout=10000)
+            except Exception:
+                pass
 
-            # Stampa nei log l'HTML del modale aperto e del campo import_dateFrom
-            html_modale = page.evaluate("""() => {
-                const mod = document.querySelector('.modal.show, .modal[style*="block"], .swal2-popup, #import_dateFrom');
-                if (!mod) return 'NESSUN MODALE TROVATO';
-                const box = mod.closest('.modal, form') || mod.parentElement;
-                return box ? box.innerHTML.slice(0, 1500) : mod.outerHTML;
-            }""")
-            print("[DEBUG MODALE IMPORTA]:", html_modale)
-
-            conf_imp = page.locator('.modal button:has-text("Importa"), .modal button:has-text("Conferma"), .swal2-confirm').first
-            if conf_imp.count() > 0 and conf_imp.is_visible():
-                conf_imp.click(force=True)
-            page.wait_for_timeout(12000)
-
+    # 3. Imposta "Mostra 100 elementi" nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
         try:
@@ -329,7 +344,6 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
             page.wait_for_timeout(2500)
         except Exception:
             pass
-
     # 3. Mostra 100 elementi nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
