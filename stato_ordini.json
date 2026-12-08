@@ -1,6 +1,17 @@
 {
   "orders": [
     {
+      "id": "1033",
+      "canale": "Shopify",
+      "cliente": "michela ricciarelli",
+      "totale": "19.50 EUR",
+      "data": "2026-12-07",
+      "ldv_creata": false,
+      "evaso": false,
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "1027",
       "canale": "Shopify",
       "cliente": "",
@@ -390,27 +401,6 @@
       "corriere": ""
     },
     {
-      "id": "577004081235204237",
-      "canale": "TikTok",
-      "cliente": "577004081235204237",
-      "indirizzo": "Qtà\tsku\tTitolo",
-      "citta": "1",
-      "tel": "Combo Peela uv & Olio 12ml per rimozione senza solventi base rimovibile peel off - Predefinito",
-      "totale": "",
-      "data": "04/12 06:29",
-      "items": [
-        [
-          "1",
-          "Articolo TikTok Shop"
-        ]
-      ],
-      "da_spedire": false,
-      "ldv_creata": true,
-      "evaso": true,
-      "tracking": "CK664286440",
-      "corriere": ""
-    },
-    {
       "id": "1032",
       "canale": "Shopify",
       "cliente": "Nicole Marini",
@@ -607,17 +597,6 @@
       "evaso": true,
       "tracking": "1UW1AOR757360",
       "corriere": "Poste Italiane"
-    },
-    {
-      "id": "1013",
-      "canale": "Shopify",
-      "cliente": "CATIA Avigliano",
-      "totale": "33.90 EUR",
-      "data": "2026-10-29",
-      "ldv_creata": true,
-      "evaso": true,
-      "tracking": "179078250741031",
-      "corriere": "BRT"
     }
   ]
 }
