@@ -619,7 +619,7 @@ def sincronizza_dashboard_web(orders_shopify):
                         page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                         page.wait_for_timeout(3000)
 
-                    imposta_vista_tabella_spedisci(page, esegui_import=False)
+                    imposta_vista_tabella_spedisci(page, esegui_import=True)
                     righe_tt = page.locator("table tbody tr")
                     print(f"[SYNC] URL: {page.url} | Righe tabella TikTok trovate: {righe_tt.count()}")
 
