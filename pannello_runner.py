@@ -602,6 +602,56 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
 
     return tiktok_elaborati
 # --- SINCRONIZZAZIONE DASHBOARD GITHUB ---
+def leggi_da_spedire_tiktok_seller(page):
+    da_spedire_tt = []
+    try:
+        page.goto("https://tiktok.com", wait_until="domcontentloaded", timeout=25000)
+        page.wait_for_timeout(4500)
+        if "login" in page.url:
+            print("[TIKTOK SELLER] Sessione non loggata su https://tiktok.com")
+            return []
+
+        righe = page.locator("table tbody tr")
+        for i in range(righe.count()):
+            txt = righe.nth(i).inner_text().strip()
+            m_id = re.search(r"\b(\d{14,22})\b", txt)
+            if not m_id:
+                continue
+            cid = m_id.group(1)
+            if any(o["id"] == cid for o in da_spedire_tt):
+                continue
+
+            tds = righe.nth(i).locator("td")
+            cliente = ""
+            if tds.count() >= 3:
+                linee_cli = [l.strip() for l in tds.nth(2).inner_text().split("\n") if l.strip()]
+                cliente = linee_cli[-1] if linee_cli else ""
+
+            totale = ""
+            m_tot = re.search(r"(\d+[.,]\d{2}\s*€)", txt)
+            if m_tot:
+                totale = m_tot.group(1)
+
+            metodo = "Piattaforma" if "tramite piattaforma" in txt.lower() else "Venditore"
+            da_spedire_tt.append({
+                "id": cid,
+                "canale": "TikTok",
+                "cliente": f"{cliente} ({metodo})" if cliente else f"Cliente TikTok ({metodo})",
+                "data": "Da spedire",
+                "totale": totale,
+                "evaso": False,
+                "ldv_creata": False,
+                "da_spedire": True,
+                "tracking": "",
+                "corriere": "",
+            })
+        print(f"[TIKTOK SELLER] Trovati {len(da_spedire_tt)} ordini in 'Da spedire'")
+    except Exception as e:
+        print(f"[TIKTOK SELLER] Errore lettura Da spedire: {e}")
+    return da_spedire_tt
+
+
+
 def sincronizza_dashboard_web(orders_shopify):
     if not GITHUB_TOKEN:
         return
