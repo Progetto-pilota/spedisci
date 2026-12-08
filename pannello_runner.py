@@ -605,7 +605,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
 def leggi_da_spedire_tiktok_seller(page):
     da_spedire_tt = []
     try:
-        page.goto("https://tiktok.com", wait_until="domcontentloaded", timeout=25000)
+        page.goto("https://tiktok.com[]=1&selected_sort=1&tab=to_ship", wait_until="domcontentloaded", timeout=25000)
         try:
             page.wait_for_selector(r"text=/57\d{12,}/", timeout=15000)
             page.wait_for_timeout(1500)
@@ -616,28 +616,21 @@ def leggi_da_spedire_tiktok_seller(page):
             print("[TIKTOK SELLER] Sessione non loggata su https://tiktok.com")
             return []
 
-        righe = page.locator('tr, [role="row"]')
-        for i in range(righe.count()):
-            txt = righe.nth(i).inner_text().strip()
-            m_id = re.search(r"\b(57\d{12,20})\b", txt)
-            if not m_id:
-                continue
-            cid = m_id.group(1)
+        body_txt = page.locator("body").inner_text()
+        # Trova tutti gli ID ordine TikTok (57...) e il contesto di testo subito successivo
+        for m in re.finditer(r"\b(57\d{12,20})\b", body_txt):
+            cid = m.group(1)
             if any(o["id"] == cid for o in da_spedire_tt):
                 continue
 
-            tds = righe.nth(i).locator('td, [role="cell"]')
-            cliente = ""
-            if tds.count() >= 3:
-                linee_cli = [l.strip() for l in tds.nth(2).inner_text().split("\n") if l.strip()]
-                cliente = linee_cli[-1] if linee_cli else ""
+            blocco = body_txt[m.end():m.end() + 300]
+            linee = [l.strip() for l in blocco.split("\n") if l.strip()]
+            cliente = linee[1] if len(linee) > 1 else ""
 
-            totale = ""
-            m_tot = re.search(r"(\d+[.,]\d{2}\s*€)", txt)
-            if m_tot:
-                totale = m_tot.group(1)
+            m_tot = re.search(r"(\d+[.,]\d{2}\s*€)", blocco)
+            totale = m_tot.group(1) if m_tot else ""
 
-            metodo = "Piattaforma" if "tramite piattaforma" in txt.lower() else "Venditore"
+            metodo = "Piattaforma" if "tramite piattaforma" in blocco.lower() else "Venditore"
             da_spedire_tt.append({
                 "id": cid,
                 "canale": "TikTok",
@@ -650,11 +643,10 @@ def leggi_da_spedire_tiktok_seller(page):
                 "tracking": "",
                 "corriere": "",
             })
-        print(f"[TIKTOK SELLER] Trovati {len(da_spedire_tt)} ordini in 'Da spedire'")
+        print(f"[TIKTOK SELLER] Trovati {len(da_spedire_tt)} ordini in 'In attesa di spedizione'")
     except Exception as e:
         print(f"[TIKTOK SELLER] Errore lettura Da spedire: {e}")
     return da_spedire_tt
-
 
 
 def sincronizza_dashboard_web(orders_shopify):
