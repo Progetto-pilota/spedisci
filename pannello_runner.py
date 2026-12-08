@@ -683,6 +683,13 @@ def sincronizza_dashboard_web(orders_shopify):
                             lista_tt.append(info)
                             if len(lista_tt) >= 40:
                                 break
+
+                # Integra gli ordini "Da spedire" direttamente da TikTok Seller Center
+                    tt_da_spedire = leggi_da_spedire_tiktok_seller(page)
+                    ids_da_spedire = {o["id"] for o in tt_da_spedire}
+                    lista_tt = tt_da_spedire + [o for o in lista_tt if o["id"] not in ids_da_spedire]
+
+                    context.close()
                 context.close()
         except Exception as e:
             print(f"[ERRORE SYNC TIKTOK] {e}")
