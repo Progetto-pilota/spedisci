@@ -310,7 +310,12 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
 
     if esegui_import:
         try:
-            el_data = page.locator(f'span:visible:has-text("{d_end}"), div:visible:has-text("{d_end} - {d_end}")').first
+            # 1. Clicca sul selettore data nella sezione in alto "Seleziona sito e la data..."
+            sez_import = page.locator('div:has-text("Seleziona sito e la data")').last
+            el_data = sez_import.locator(f'span:visible:has-text("{d_end}"), div:visible:has-text("{d_end} - {d_end}")').last
+            if el_data.count() == 0:
+                el_data = page.locator(f'span:visible:has-text("{d_end} - {d_end}")').first
+
             if el_data.count() > 0:
                 box = el_data.bounding_box()
                 if box:
@@ -327,28 +332,11 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
                         btn_conf.click()
                         page.wait_for_timeout(600)
 
-                    # Aggiorna SOLO il PRIMO daterangepicker della pagina (quello di Importa in alto)
-                    page.evaluate(f"""() => {{
-                        if (window.jQuery) {{
-                            const primo = window.jQuery('*').filter(function() {{
-                                return Boolean(window.jQuery(this).data('daterangepicker'));
-                            }}).first();
-                            if (primo.length) {{
-                                const drp = primo.data('daterangepicker');
-                                drp.setStartDate('{d_start}');
-                                drp.setEndDate('{d_end}');
-                                if (typeof drp.callback === 'function') {{
-                                    drp.callback(drp.startDate, drp.endDate, 'Ultimi 3 giorni');
-                                }}
-                                primo.trigger('apply.daterangepicker', drp);
-                            }}
-                        }}
-                    }}""")
-                    print(f"[DATE] Intervallo Importa impostato: {d_start} - {d_end}")
-                    page.wait_for_timeout(800)
+            print(f"[DATE] Tentata selezione Ultimi 3 giorni ({d_start} - {d_end})")
         except Exception as e:
             print(f"[DATE] Nota selezione data: {e}")
 
+        # 2. Clicca sul pulsante azzurro "Importa" e attende 12 secondi
         try:
             imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
             if imp_btn.count() > 0:
@@ -359,9 +347,13 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
                     page.wait_for_load_state("networkidle", timeout=10000)
                 except Exception:
                     pass
+                # Ricarica /tiktok pulito così la tabella mostra tutti gli ordini importati senza filtri bloccati
+                page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+                page.wait_for_timeout(3000)
         except Exception as e:
             print(f"[IMPORTA] Errore clic Importa: {e}")
 
+    # 3. Mostra 100 elementi nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
         try:
@@ -369,8 +361,6 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
             page.wait_for_timeout(2500)
         except Exception:
             pass
-
-
 def estrai_dati_riga_tiktok(row):
     txt = row.inner_text()
     m_id = re.search(r"\b(\d{15,22})\b", txt)
