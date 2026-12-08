@@ -300,10 +300,10 @@ def assicura_login_spedisci(page):
         return gestisci_2fa_email(page)
 
     return "/login" not in page.url
-def imposta_vista_tabella_spedisci(page, esegui_import=False):
+ef imposta_vista_tabella_spedisci(page, esegui_import=False):
     html_box = page.evaluate("""() => {
-        const h = Array.from(document.querySelectorAll('h4, h5, p, div')).find(el => el.innerText && el.innerText.includes('Seleziona sito e la data'));
-        return h && h.parentElement ? h.parentElement.innerHTML : 'NON TROVATO';
+        const el = document.querySelector('#import_dateFrom');
+        return el && el.parentElement ? el.parentElement.innerHTML.slice(0, 600) : 'NON TROVATO';
     }""")
     print("[HTML IMPORT BOX]:", html_box)
     # 3. Imposta "Mostra 100 elementi" nella tabella
