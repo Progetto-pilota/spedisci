@@ -325,10 +325,17 @@ def imposta_vista_tabella_spedisci(page, esegui_import=False):
                     if scelta.count() > 0:
                         scelta.click()
                         print("[DATE] Selezionato 'Ultimi 3 giorni'!")
-                        page.wait_for_timeout(1000)
+                        page.wait_for_timeout(600)
                     elif voci.count() >= 3:
                         voci.nth(2).click()
                         print("[DATE] Selezionata 3a voce menu ('Ultimi 3 giorni')!")
+                        page.wait_for_timeout(600)
+
+                    # Clicca sul tasto "Imposta" (o "Applica") dentro il popup del calendario
+                    btn_imposta = page.locator('.daterangepicker:visible button').filter(has_text=re.compile(r'Imposta|Applica|Apply', re.I)).first
+                    if btn_imposta.count() > 0 and btn_imposta.is_visible():
+                        btn_imposta.click()
+                        print("[DATE] Cliccato tasto 'Imposta' nel popup data!")
                         page.wait_for_timeout(1000)
             else:
                 print(f"[DATE] Elemento data '{oggi_str}' non trovato.")
