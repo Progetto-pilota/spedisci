@@ -376,15 +376,16 @@ def estrai_dati_riga_tiktok(row):
     citta = dest_lines[2] if len(dest_lines) > 2 else ""
     tel = dest_lines[3] if len(dest_lines) > 3 else ""
 
+    chk = row.locator('input[type="checkbox"]').first
+    ha_checkbox_attiva = chk.count() > 0 and chk.is_enabled()
+
     trk, corr = "", ""
-    for i in range(tds.count()):
-        cella = tds.nth(i).inner_text().strip()
-        for token in re.findall(r"\b([A-Z0-9]{8,25})\b", cella):
-            if token != cid and not token.isdigit():
-                trk = token
-                break
-        if trk:
-            break
+    # La colonna 6 (7a cella) è "N. Spedizione" nella tabella TikTok di Spedisci.online
+    if tds.count() >= 7:
+        cella_sped = tds.nth(6).inner_text().strip()
+        m_trk = re.search(r"\b([A-Z0-9]{8,25})\b", cella_sped)
+        if m_trk and m_trk.group(1) != cid:
+            trk = m_trk.group(1)
 
     txt_low = txt.lower()
     for c_name in CORRIERI_NOTI:
@@ -400,9 +401,7 @@ def estrai_dati_riga_tiktok(row):
             corr = corr_loc
 
     ldv_esiste = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
-    stato_testo_evaso = any(k in txt_low for k in ["spedito", "evaso", "etichetta creata", "in transito", "consegnato"])
-    evaso = bool(trk) or stato_testo_evaso or ldv_esiste
-
+    evaso = bool(trk) or ldv_esiste or (not ha_checkbox_attiva)
     return {
         "id": cid,
         "canale": "TikTok",
