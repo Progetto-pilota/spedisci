@@ -301,84 +301,11 @@ def assicura_login_spedisci(page):
 
     return "/login" not in page.url
 def imposta_vista_tabella_spedisci(page, esegui_import=False):
-    from datetime import datetime, timedelta
-    oggi = datetime.now()
-    tre_giorni_fa = oggi - timedelta(days=3)
-    d_start_it = tre_giorni_fa.strftime("%d/%m/%Y")
-    d_end_it = oggi.strftime("%d/%m/%Y")
-
-    if esegui_import:
-        try:
-            # 1. Apre il picker cliccando sul box data in alto, seleziona "Ultimi 3 giorni"
-            # e forza l'aggiornamento dell'istanza daterangepicker + input nascosti
-            el_data = page.locator(f'span:visible:has-text("{d_end_it}"), div:visible:has-text("{d_end_it} - {d_end_it}")').last
-            if el_data.count() > 0:
-                box = el_data.bounding_box()
-                if box:
-                    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-                    page.wait_for_timeout(800)
-                    scelta = page.locator('.daterangepicker:visible li', has_text="Ultimi 3 giorni").first
-                    if scelta.count() > 0:
-                        scelta.click()
-                        page.wait_for_timeout(500)
-
-            # Forza il valore sugli input nascosti import_dateFrom / import_dateTo e sul testo visibile
-            aggiornato = page.evaluate(f"""() => {{
-                let ok = false;
-                if (window.jQuery) {{
-                    window.jQuery('input, div, span').each(function() {{
-                        const drp = window.jQuery(this).data('daterangepicker');
-                        if (drp && this.id !== 'filter_date' && !this.closest('.filters')) {{
-                            drp.setStartDate('{d_start_it}');
-                            drp.setEndDate('{d_end_it}');
-                            if (typeof drp.callback === 'function') {{
-                                drp.callback(drp.startDate, drp.endDate, 'Ultimi 3 giorni');
-                            }}
-                            window.jQuery(this).trigger('apply.daterangepicker', drp);
-                            ok = true;
-                        }}
-                    }});
-                }}
-                const df = document.querySelector('#import_dateFrom, input[name="import_dateFrom"]');
-                const dt = document.querySelector('#import_dateTo, input[name="import_dateTo"]');
-                if (df) {{
-                    df.value = df.value.includes('am') || df.value.includes('pm') ? '{d_start_it} 12:00 am' : '{d_start_it}';
-                    df.dispatchEvent(new Event('change', {{ bubbles: true }}));
-                    ok = true;
-                }}
-                if (dt) {{
-                    dt.value = dt.value.includes('am') || dt.value.includes('pm') ? '{d_end_it} 11:59 pm' : '{d_end_it}';
-                    dt.dispatchEvent(new Event('change', {{ bubbles: true }}));
-                }}
-                return ok;
-            }}""")
-            print(f"[DATE] Aggiornamento intervallo {d_start_it} - {d_end_it}: {aggiornato}")
-            page.wait_for_timeout(1000)
-        except Exception as e:
-            print(f"[DATE] Errore selezione data: {e}")
-
-        # 2. Clicca sul pulsante azzurro "Importa" e attende 12 secondi
-        try:
-            imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
-            if imp_btn.count() > 0:
-                imp_btn.click()
-                print("[IMPORTA] Cliccato pulsante Importa, attendo 12 secondi...")
-                page.wait_for_timeout(12000)
-                try:
-                    page.wait_for_load_state("networkidle", timeout=10000)
-                except Exception:
-                    pass
-        except Exception as e:
-            print(f"[IMPORTA] Errore clic Importa: {e}")
-
-    # 3. Mostra 100 elementi nella tabella
-    sel_len = page.locator('select[name*="length"], .dataTables_length select').first
-    if sel_len.count() > 0:
-        try:
-            sel_len.select_option("100")
-            page.wait_for_timeout(2500)
-        except Exception:
-            pass
+    html_box = page.evaluate("""() => {
+        const h = Array.from(document.querySelectorAll('h4, h5, p, div')).find(el => el.innerText && el.innerText.includes('Seleziona sito e la data'));
+        return h && h.parentElement ? h.parentElement.innerHTML : 'NON TROVATO';
+    }""")
+    print("[HTML IMPORT BOX]:", html_box)
     # 3. Imposta "Mostra 100 elementi" nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
