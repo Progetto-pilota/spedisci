@@ -306,48 +306,33 @@ def imposta_vista_tabella_spedisci(page, esegui_import=False):
 
     if esegui_import:
         try:
-            # Trova l'elemento visibile in alto che contiene "08/12/2026 - 08/12/2026"
             el_data = page.locator(f'span:visible:has-text("{oggi_str}"), div:visible:has-text("{oggi_str} - {oggi_str}")').last
             if el_data.count() > 0:
                 box = el_data.bounding_box()
                 if box:
-                    # Clicca fisicamente col mouse al centro del selettore data
                     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-                    page.wait_for_timeout(1200)
+                    page.wait_for_timeout(1000)
 
-                    # Legge tutte le voci del menu daterangepicker aperto
-                    voci = page.locator('.daterangepicker:visible li')
-                    nomi_voci = [voci.nth(i).inner_text().strip() for i in range(voci.count())]
-                    print(f"[DATE] Menu daterangepicker aperto, voci: {nomi_voci}")
-
-                    # Clicca su "Ultimi 7 giorni" o "Ultimi 30 giorni" o la 3a voce del menu
                     scelta = page.locator('.daterangepicker:visible li', has_text="Ultimi 3 giorni").first
                     if scelta.count() > 0:
                         scelta.click()
                         print("[DATE] Selezionato 'Ultimi 3 giorni'!")
                         page.wait_for_timeout(600)
-                    elif voci.count() >= 3:
-                        voci.nth(2).click()
-                        print("[DATE] Selezionata 3a voce menu ('Ultimi 3 giorni')!")
-                        page.wait_for_timeout(600)
 
-                    # Clicca sul tasto "Imposta" (o "Applica") dentro il popup del calendario
-                    btn_imposta = page.locator('.daterangepicker:visible button').filter(has_text=re.compile(r'Imposta|Applica|Apply', re.I)).first
-                    if btn_imposta.count() > 0 and btn_imposta.is_visible():
-                        btn_imposta.click()
-                        print("[DATE] Cliccato tasto 'Imposta' nel popup data!")
+                    btn_applica = page.locator('.daterangepicker:visible button').filter(has_text=re.compile(r'Applica|Imposta|Apply', re.I)).first
+                    if btn_applica.count() > 0 and btn_applica.is_visible():
+                        btn_applica.click()
+                        print("[DATE] Cliccato tasto 'Applica' nel popup data!")
                         page.wait_for_timeout(1000)
-            else:
-                print(f"[DATE] Elemento data '{oggi_str}' non trovato.")
         except Exception as e:
             print(f"[DATE] Errore selezione data: {e}")
 
-        # Clicca sul pulsante azzurro "Importa"
+        # Clicca sul pulsante azzurro "Importa" accanto alla data e attende 10 secondi
         try:
             imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
             if imp_btn.count() > 0:
                 imp_btn.click()
-                print("[IMPORTA] Cliccato pulsante Importa!")
+                print("[IMPORTA] Cliccato pulsante Importa, attendo 10 secondi...")
                 page.wait_for_timeout(10000)
                 try:
                     page.wait_for_load_state("networkidle", timeout=10000)
@@ -364,7 +349,6 @@ def imposta_vista_tabella_spedisci(page, esegui_import=False):
             page.wait_for_timeout(2500)
         except Exception:
             pass
-
     # 3. Imposta "Mostra 100 elementi" nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
