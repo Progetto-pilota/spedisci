@@ -370,6 +370,9 @@ def estrai_dati_riga_tiktok(row):
     if not m_id:
         return None
     cid = m_id.group(1)
+    # Scarta sequenze consecutive di taglie/misure (es. 16171819202122)
+    if any(str(n) + str(n + 1) + str(n + 2) in cid for n in range(10, 30)):
+        return None
     tds = row.locator("td")
 
     cliente = ""
