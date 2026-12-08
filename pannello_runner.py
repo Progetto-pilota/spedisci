@@ -359,36 +359,40 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
         except Exception:
             pass
 def estrai_dati_riga_tiktok(row):
-    txt = row.inner_text()
-    m_id = re.search(r"\b(\d{15,22})\b", txt)
-    cid = m_id.group(1) if m_id else ""
-    if not cid:
+    txt = row.inner_text().strip()
+    if not txt or "nessun dato" in txt.lower() or "caricamento" in txt.lower():
         return None
 
-    m_dt = re.search(r"(\d{2}/\d{2}(?:/\d{2,4})?(?:\s+\d{2}:\d{2})?)", txt)
-    data_str = m_dt.group(1) if m_dt else ""
-    m_tot = re.search(r"(\d+[.,]\d{2}\s*€)", txt)
-    tot_str = m_tot.group(1) if m_tot else ""
+    # Cerca ID ordine TikTok (14-22 cifre) oppure nella 2a colonna (indice 1)
+    m_id = re.search(r"\b(\d{14,22})\b", txt)
+    tds = row.locator("td")
+    if m_id:
+        cid = m_id.group(1)
+    elif tds.count() >= 3:
+        cid = re.sub(r"[^A-Za-z0-9_-]", "", tds.nth(1).inner_text().strip())
+        if not cid or len(cid) < 5:
+            return None
+    else:
+        return None
 
-    tds = row.locator(":scope > td")
-    dest_lines = []
+    cliente = ""
     if tds.count() >= 4:
-        dest_lines = [l.strip() for l in tds.nth(3).inner_text().splitlines() if l.strip()]
+        dest_lines = [l.strip() for l in tds.nth(3).inner_text().split("\n") if l.strip()]
+        cliente = dest_lines[0] if dest_lines else ""
 
-    nome = dest_lines[0] if len(dest_lines) > 0 else "Cliente TikTok"
-    ind = dest_lines[1] if len(dest_lines) > 1 else ""
-    citta = dest_lines[2] if len(dest_lines) > 2 else ""
-    tel = dest_lines[3] if len(dest_lines) > 3 else ""
+    data_ord = ""
+    if tds.count() >= 3:
+        data_ord = tds.nth(2).inner_text().strip().split("\n")[0]
+
+    chk = row.locator('input[type="checkbox"]').first
+    ha_checkbox_attiva = chk.count() > 0 and chk.is_enabled()
 
     trk, corr = "", ""
-    for i in range(tds.count()):
-        cella = tds.nth(i).inner_text().strip()
-        for token in re.findall(r"\b([A-Z0-9]{8,25})\b", cella):
-            if token != cid and not token.isdigit():
-                trk = token
-                break
-        if trk:
-            break
+    if tds.count() >= 7:
+        cella_sped = tds.nth(6).inner_text().strip()
+        m_trk = re.search(r"\b([A-Z0-9]{8,25})\b", cella_sped)
+        if m_trk and m_trk.group(1) != cid:
+            trk = m_trk.group(1)
 
     txt_low = txt.lower()
     for c_name in CORRIERI_NOTI:
@@ -404,22 +408,17 @@ def estrai_dati_riga_tiktok(row):
             corr = corr_loc
 
     ldv_esiste = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
-    stato_testo_evaso = any(k in txt_low for k in ["spedito", "evaso", "etichetta creata", "in transito", "consegnato"])
-    evaso = bool(trk) or stato_testo_evaso or ldv_esiste
+    evaso = bool(trk) or ldv_esiste or (not ha_checkbox_attiva)
 
     return {
         "id": cid,
         "canale": "TikTok",
-        "cliente": nome,
-        "indirizzo": ind,
-        "citta": citta,
-        "tel": tel,
-        "totale": tot_str,
-        "data": data_str,
-        "items": [("1", "Articolo TikTok Shop")],
-        "da_spedire": not evaso,
-        "ldv_creata": evaso,
+        "cliente": cliente or "Cliente TikTok",
+        "data": data_ord,
+        "totale": "",
         "evaso": evaso,
+        "ldv_creata": evaso,
+        "da_spedire": not evaso,
         "tracking": trk,
         "corriere": corr,
     }
