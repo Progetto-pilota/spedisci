@@ -306,28 +306,37 @@ def imposta_vista_tabella_spedisci(page, esegui_import=False):
 
     if esegui_import:
         try:
-            # 1. Trova il box data in alto che mostra oggi (es. "08/12/2026 - 08/12/2026")
-            box_data = page.locator(f'text="{oggi_str} - {oggi_str}"').first
-            if box_data.count() == 0:
-                box_data = page.locator('input:visible, div:visible, span:visible').filter(has_text=re.compile(rf'{oggi_str}\s*-\s*{oggi_str}')).first
+            # Trova l'elemento visibile in alto che contiene "08/12/2026 - 08/12/2026"
+            el_data = page.locator(f'span:visible:has-text("{oggi_str}"), div:visible:has-text("{oggi_str} - {oggi_str}")').last
+            if el_data.count() > 0:
+                box = el_data.bounding_box()
+                if box:
+                    # Clicca fisicamente col mouse al centro del selettore data
+                    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                    page.wait_for_timeout(1200)
 
-            if box_data.count() > 0:
-                box_data.click()
-                page.wait_for_timeout(1000)
+                    # Legge tutte le voci del menu daterangepicker aperto
+                    voci = page.locator('.daterangepicker:visible li')
+                    nomi_voci = [voci.nth(i).inner_text().strip() for i in range(voci.count())]
+                    print(f"[DATE] Menu daterangepicker aperto, voci: {nomi_voci}")
 
-                opz_7gg = page.locator('.daterangepicker:visible li').filter(has_text=re.compile(r'7\s*giorni|7\s*days', re.I)).first
-                if opz_7gg.count() > 0:
-                    opz_7gg.click()
-                    print("[DATE] Selezionato 'Ultimi 7 giorni' nel box importazione.")
-                    page.wait_for_timeout(1000)
-                else:
-                    print("[DATE] Voce 'Ultimi 7 giorni' non trovata nel dropdown.")
+                    # Clicca su "Ultimi 7 giorni" o "Ultimi 30 giorni" o la 3a voce del menu
+                    scelta = page.locator('.daterangepicker:visible li').filter(has_text=re.compile(r'7\s*giorni|7\s*days|settimana', re.I)).first
+                    if scelta.count() > 0:
+                        scelta.click()
+                        print(f"[DATE] Cliccata voce: {scelta.inner_text().strip()}")
+                        page.wait_for_timeout(1000)
+                    elif voci.count() >= 3:
+                        # Di solito: 0=Oggi, 1=Ieri, 2=Ultimi 7 giorni
+                        voci.nth(2).click()
+                        print(f"[DATE] Cliccata 3a voce menu: {voci.nth(2).inner_text().strip()}")
+                        page.wait_for_timeout(1000)
             else:
-                print(f"[DATE] Box '{oggi_str} - {oggi_str}' non trovato.")
+                print(f"[DATE] Elemento data '{oggi_str}' non trovato.")
         except Exception as e:
             print(f"[DATE] Errore selezione data: {e}")
 
-        # 2. Clicca sul pulsante azzurro "Importa" visibile in alto a destra
+        # Clicca sul pulsante azzurro "Importa"
         try:
             imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
             if imp_btn.count() > 0:
@@ -338,12 +347,10 @@ def imposta_vista_tabella_spedisci(page, esegui_import=False):
                     page.wait_for_load_state("networkidle", timeout=10000)
                 except Exception:
                     pass
-            else:
-                print("[IMPORTA] Pulsante Importa non trovato!")
         except Exception as e:
             print(f"[IMPORTA] Errore clic Importa: {e}")
 
-    # 3. Mostra 100 elementi nella tabella
+    # Mostra 100 elementi nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
         try:
