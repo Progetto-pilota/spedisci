@@ -390,6 +390,111 @@
       "corriere": ""
     },
     {
+      "id": "577004081235204237",
+      "canale": "TikTok",
+      "cliente": "577004081235204237",
+      "indirizzo": "Qtà\tsku\tTitolo",
+      "citta": "1",
+      "tel": "Combo Peela uv & Olio 12ml per rimozione senza solventi base rimovibile peel off - Predefinito",
+      "totale": "",
+      "data": "04/12 06:29",
+      "items": [
+        [
+          "1",
+          "Articolo TikTok Shop"
+        ]
+      ],
+      "da_spedire": false,
+      "ldv_creata": true,
+      "evaso": true,
+      "tracking": "CK664286440",
+      "corriere": ""
+    },
+    {
+      "id": "577003652864645146",
+      "canale": "TikTok",
+      "cliente": "577003652864645146",
+      "indirizzo": "Qtà\tsku\tTitolo",
+      "citta": "1\tJFIX",
+      "tel": "JELLY FIX solid uv 20gr - Predefinito",
+      "totale": "",
+      "data": "03/12 18:29",
+      "items": [
+        [
+          "1",
+          "Articolo TikTok Shop"
+        ]
+      ],
+      "da_spedire": false,
+      "ldv_creata": true,
+      "evaso": true,
+      "tracking": "CK664286439",
+      "corriere": ""
+    },
+    {
+      "id": "577003238389881474",
+      "canale": "TikTok",
+      "cliente": "577003238389881474",
+      "indirizzo": "Qtà\tsku\tTitolo",
+      "citta": "1\tDualLamp100",
+      "tel": "Lampada Uv led unghie Dual Zone - Predefinito",
+      "totale": "",
+      "data": "03/12 08:37",
+      "items": [
+        [
+          "1",
+          "Articolo TikTok Shop"
+        ]
+      ],
+      "da_spedire": false,
+      "ldv_creata": true,
+      "evaso": true,
+      "tracking": "CK664275782",
+      "corriere": ""
+    },
+    {
+      "id": "577002813964720136",
+      "canale": "TikTok",
+      "cliente": "577002813964720136",
+      "indirizzo": "Qtà\tsku\tTitolo",
+      "citta": "1\tFB.150.OVs",
+      "tel": "Gel tip press on 150 Ovale Corta french bianco - Predefinito",
+      "totale": "",
+      "data": "02/12 18:08",
+      "items": [
+        [
+          "1",
+          "Articolo TikTok Shop"
+        ]
+      ],
+      "da_spedire": false,
+      "ldv_creata": true,
+      "evaso": true,
+      "tracking": "CK664274780",
+      "corriere": ""
+    },
+    {
+      "id": "577002547596729057",
+      "canale": "TikTok",
+      "cliente": "577002547596729057",
+      "indirizzo": "Qtà\tsku\tTitolo",
+      "citta": "1",
+      "tel": "Olio Cuticole 12ml Idratante e Profumato con Vitamina E colori casuali - Predefinito",
+      "totale": "",
+      "data": "02/12 11:42",
+      "items": [
+        [
+          "1",
+          "Articolo TikTok Shop"
+        ]
+      ],
+      "da_spedire": false,
+      "ldv_creata": true,
+      "evaso": true,
+      "tracking": "CK664274779",
+      "corriere": ""
+    },
+    {
       "id": "1033",
       "canale": "Shopify",
       "cliente": "michela ricciarelli",
