@@ -301,40 +301,56 @@ def assicura_login_spedisci(page):
 
     return "/login" not in page.url
 def imposta_vista_tabella_spedisci(page, esegui_import=False):
+    from datetime import datetime
+    oggi_str = datetime.now().strftime("%d/%m/%Y")
+
     if esegui_import:
         try:
-            # 1. Clicca sul box Data nella sezione "Seleziona sito e la data degli ordini da importare"
-            # È l'elemento visibile che contiene la data odierna (es. "08/12/2026 - 08/12/2026")
-            box_data = page.locator('div:has-text("Seleziona sito e la data")').locator('div, span, input, button').filter(has_text=re.compile(r'\d{2}/\d{2}/\d{4}\s*-\s*\d{2}/\d{2}/\d{4}')).last
+            # 1. Trova il box data in alto che mostra oggi (es. "08/12/2026 - 08/12/2026")
+            box_data = page.locator(f'text="{oggi_str} - {oggi_str}"').first
+            if box_data.count() == 0:
+                box_data = page.locator('input:visible, div:visible, span:visible').filter(has_text=re.compile(rf'{oggi_str}\s*-\s*{oggi_str}')).first
+
             if box_data.count() > 0:
                 box_data.click()
-                page.wait_for_timeout(800)
+                page.wait_for_timeout(1000)
 
-                # Clicca su "Ultimi 7 giorni" (o "Last 7 Days") nel menu daterangepicker aperto
                 opz_7gg = page.locator('.daterangepicker:visible li').filter(has_text=re.compile(r'7\s*giorni|7\s*days', re.I)).first
                 if opz_7gg.count() > 0:
                     opz_7gg.click()
-                    print("[DATE] Selezionato 'Ultimi 7 giorni' per l'importazione TikTok.")
-                    page.wait_for_timeout(800)
+                    print("[DATE] Selezionato 'Ultimi 7 giorni' nel box importazione.")
+                    page.wait_for_timeout(1000)
                 else:
-                    # Se non c'è il preset 7 giorni, clicca su "Applica" / "Apply"
-                    btn_app = page.locator('.daterangepicker:visible button.applyBtn').first
-                    if btn_app.count() > 0:
-                        btn_app.click()
-                        page.wait_for_timeout(500)
+                    print("[DATE] Voce 'Ultimi 7 giorni' non trovata nel dropdown.")
+            else:
+                print(f"[DATE] Box '{oggi_str} - {oggi_str}' non trovato.")
         except Exception as e:
-            print(f"[DATE] Nota selezione data importazione: {e}")
+            print(f"[DATE] Errore selezione data: {e}")
 
-        # 2. Clicca sul pulsante azzurro "Importa"
-        imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa")').first
-        if imp_btn.count() > 0:
-            imp_btn.click()
-            print("[IMPORTA] Cliccato pulsante Importa TikTok...")
-            page.wait_for_timeout(8000)
-            try:
-                page.wait_for_load_state("networkidle", timeout=10000)
-            except Exception:
-                pass
+        # 2. Clicca sul pulsante azzurro "Importa" visibile in alto a destra
+        try:
+            imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
+            if imp_btn.count() > 0:
+                imp_btn.click()
+                print("[IMPORTA] Cliccato pulsante Importa!")
+                page.wait_for_timeout(10000)
+                try:
+                    page.wait_for_load_state("networkidle", timeout=10000)
+                except Exception:
+                    pass
+            else:
+                print("[IMPORTA] Pulsante Importa non trovato!")
+        except Exception as e:
+            print(f"[IMPORTA] Errore clic Importa: {e}")
+
+    # 3. Mostra 100 elementi nella tabella
+    sel_len = page.locator('select[name*="length"], .dataTables_length select').first
+    if sel_len.count() > 0:
+        try:
+            sel_len.select_option("100")
+            page.wait_for_timeout(2500)
+        except Exception:
+            pass
 
     # 3. Imposta "Mostra 100 elementi" nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
