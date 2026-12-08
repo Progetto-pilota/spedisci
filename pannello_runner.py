@@ -310,55 +310,45 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
 
     if esegui_import:
         try:
-            # 1. Trova il selettore data in alto che mostra la data odierna
-            el_data = page.locator(f'span:visible:has-text("{d_end}"), div:visible:has-text("{d_end} - {d_end}")').last
+            el_data = page.locator(f'span:visible:has-text("{d_end}"), div:visible:has-text("{d_end} - {d_end}")').first
             if el_data.count() > 0:
                 box = el_data.bounding_box()
                 if box:
                     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
                     page.wait_for_timeout(800)
 
-                    # 2. Clicca "Ultimi 3 giorni"
                     scelta = page.locator('.daterangepicker:visible li', has_text="Ultimi 3 giorni").first
                     if scelta.count() > 0:
                         scelta.click()
                         page.wait_for_timeout(600)
 
-                    # 3. Se il popup calendario è ancora aperto, clicca il pulsante di conferma (applyBtn / btn-success / btn-primary)
                     btn_conf = page.locator('.daterangepicker:visible button.applyBtn, .daterangepicker:visible .drp-buttons button.btn-primary, .daterangepicker:visible .drp-buttons button.btn-success').first
                     if btn_conf.count() > 0 and btn_conf.is_visible():
                         btn_conf.click()
                         page.wait_for_timeout(600)
 
-                    # 4. Aggiorna anche direttamente l'istanza jQuery daterangepicker sul contenitore padre e il testo visibile
+                    # Aggiorna SOLO il PRIMO daterangepicker della pagina (quello di Importa in alto)
                     page.evaluate(f"""() => {{
                         if (window.jQuery) {{
-                            window.jQuery('*').each(function() {{
-                                const drp = window.jQuery(this).data('daterangepicker');
-                                if (drp && !this.closest('.filters') && this.id !== 'filter_date') {{
-                                    drp.setStartDate('{d_start}');
-                                    drp.setEndDate('{d_end}');
-                                    if (typeof drp.callback === 'function') {{
-                                        drp.callback(drp.startDate, drp.endDate, 'Ultimi 3 giorni');
-                                    }}
-                                    window.jQuery(this).trigger('apply.daterangepicker', drp);
+                            const primo = window.jQuery('*').filter(function() {{
+                                return Boolean(window.jQuery(this).data('daterangepicker'));
+                            }}).first();
+                            if (primo.length) {{
+                                const drp = primo.data('daterangepicker');
+                                drp.setStartDate('{d_start}');
+                                drp.setEndDate('{d_end}');
+                                if (typeof drp.callback === 'function') {{
+                                    drp.callback(drp.startDate, drp.endDate, 'Ultimi 3 giorni');
                                 }}
-                            }});
-                        }}
-                        const spans = Array.from(document.querySelectorAll('span, div'));
-                        for (const s of spans) {{
-                            if (s.children.length === 0 && s.textContent.trim() === '{d_end} - {d_end}') {{
-                                s.textContent = '{d_start} - {d_end}';
-                                break;
+                                primo.trigger('apply.daterangepicker', drp);
                             }}
                         }}
                     }}""")
-                    print(f"[DATE] Intervallo impostato: {d_start} - {d_end}")
+                    print(f"[DATE] Intervallo Importa impostato: {d_start} - {d_end}")
                     page.wait_for_timeout(800)
         except Exception as e:
             print(f"[DATE] Nota selezione data: {e}")
 
-        # 5. Clicca sul pulsante azzurro "Importa" accanto alla data e attende 12 secondi
         try:
             imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
             if imp_btn.count() > 0:
@@ -372,7 +362,6 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
         except Exception as e:
             print(f"[IMPORTA] Errore clic Importa: {e}")
 
-    # 6. Imposta "Mostra 100 elementi" nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
         try:
