@@ -408,7 +408,7 @@ def estrai_dati_riga_tiktok(row):
             corr = corr_loc
 
     ldv_esiste = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
-    evaso = bool(trk) or ldv_esiste or (not ha_checkbox_attiva)
+    evaso = bool(trk) or ldv_esiste
 
     return {
         "id": cid,
