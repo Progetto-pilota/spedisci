@@ -300,7 +300,7 @@ def assicura_login_spedisci(page):
         return gestisci_2fa_email(page)
 
     return "/login" not in page.url
-def imposta_vista_tabella_spedisci(page, esegui_import=False):
+def imposta_vista_tabella_spedisci(page, esegui_import=True):
     from datetime import datetime, timedelta
     oggi = datetime.now()
     tre_giorni_fa = oggi - timedelta(days=3)
