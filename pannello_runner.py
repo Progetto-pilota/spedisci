@@ -300,7 +300,44 @@ def assicura_login_spedisci(page):
         return gestisci_2fa_email(page)
 
     return "/login" not in page.url
-def imposta_vista_tabella_spedisci(page, esegui_import=True):
+def imposta_vista_tabella_spedisci(page, esegui_import=False):
+    from datetime import datetime, timedelta
+    oggi = datetime.now()
+    tre_giorni_fa = oggi - timedelta(days=3)
+    d_start = tre_giorni_fa.strftime("%d/%m/%Y")
+    d_end = oggi.strftime("%d/%m/%Y")
+
+    # 1. Imposta l'intervallo "Ultimi 3 giorni" tramite il daterangepicker (senza rompere il DOM)
+    try:
+        applicato = page.evaluate(f"""() => {{
+            const inp = document.querySelector('input[name*="date"], input[id*="date"], .daterange');
+            if (!inp) return false;
+            if (window.jQuery && window.jQuery(inp).data('daterangepicker')) {{
+                const drp = window.jQuery(inp).data('daterangepicker');
+                drp.setStartDate('{d_start}');
+                drp.setEndDate('{d_end}');
+                window.jQuery(inp).trigger('apply.daterangepicker', drp);
+                return true;
+            }}
+            return false;
+        }}""")
+        if applicato:
+            print(f"[DATE] Impostato intervallo ultimi 3 giorni: {d_start} - {d_end}")
+            page.wait_for_timeout(2000)
+        else:
+            # Fallback: clicca sul picker e sceglie "Ultimi 7 giorni" se presente
+            data_inp = page.locator('input[name*="date"], input[id*="date"], .daterange').first
+            if data_inp.count() > 0:
+                data_inp.click()
+                page.wait_for_timeout(800)
+                opz = page.locator('.daterangepicker li:has-text("7 giorni"), .daterangepicker li:has-text("Last 7")').first
+                if opz.count() > 0 and opz.is_visible():
+                    opz.click()
+                    page.wait_for_timeout(2000)
+    except Exception as e:
+        print(f"[DATE] Nota filtro data: {e}")
+
+    # 2. Clicca "Importa" per scaricare gli ordini degli ultimi 3 giorni
     if esegui_import:
         imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa"), input[value*="Importa"]').first
         if imp_btn.count() > 0:
@@ -316,6 +353,7 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
             except Exception:
                 pass
 
+    # 3. Mostra 100 elementi nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
         try:
