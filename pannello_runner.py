@@ -300,21 +300,78 @@ def assicura_login_spedisci(page):
         return gestisci_2fa_email(page)
 
     return "/login" not in page.url
-ef imposta_vista_tabella_spedisci(page, esegui_import=False):
-    html_box = page.evaluate("""() => {
-        const el = document.querySelector('#import_dateFrom');
-        return el && el.parentElement ? el.parentElement.innerHTML.slice(0, 600) : 'NON TROVATO';
-    }""")
-    print("[HTML IMPORT BOX]:", html_box)
-    # 3. Imposta "Mostra 100 elementi" nella tabella
-    sel_len = page.locator('select[name*="length"], .dataTables_length select').first
-    if sel_len.count() > 0:
+def imposta_vista_tabella_spedisci(page, esegui_import=False):
+    from datetime import datetime, timedelta
+    oggi = datetime.now()
+    tre_giorni_fa = oggi - timedelta(days=3)
+    d_start = tre_giorni_fa.strftime("%d/%m/%Y")
+    d_end = oggi.strftime("%d/%m/%Y")
+
+    if esegui_import:
         try:
-            sel_len.select_option("100")
-            page.wait_for_timeout(2500)
-        except Exception:
-            pass
-    # 3. Mostra 100 elementi nella tabella
+            # 1. Trova il selettore data in alto che mostra la data odierna
+            el_data = page.locator(f'span:visible:has-text("{d_end}"), div:visible:has-text("{d_end} - {d_end}")').last
+            if el_data.count() > 0:
+                box = el_data.bounding_box()
+                if box:
+                    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                    page.wait_for_timeout(800)
+
+                    # 2. Clicca "Ultimi 3 giorni"
+                    scelta = page.locator('.daterangepicker:visible li', has_text="Ultimi 3 giorni").first
+                    if scelta.count() > 0:
+                        scelta.click()
+                        page.wait_for_timeout(600)
+
+                    # 3. Se il popup calendario è ancora aperto, clicca il pulsante di conferma (applyBtn / btn-success / btn-primary)
+                    btn_conf = page.locator('.daterangepicker:visible button.applyBtn, .daterangepicker:visible .drp-buttons button.btn-primary, .daterangepicker:visible .drp-buttons button.btn-success').first
+                    if btn_conf.count() > 0 and btn_conf.is_visible():
+                        btn_conf.click()
+                        page.wait_for_timeout(600)
+
+                    # 4. Aggiorna anche direttamente l'istanza jQuery daterangepicker sul contenitore padre e il testo visibile
+                    page.evaluate(f"""() => {{
+                        if (window.jQuery) {{
+                            window.jQuery('*').each(function() {{
+                                const drp = window.jQuery(this).data('daterangepicker');
+                                if (drp && !this.closest('.filters') && this.id !== 'filter_date') {{
+                                    drp.setStartDate('{d_start}');
+                                    drp.setEndDate('{d_end}');
+                                    if (typeof drp.callback === 'function') {{
+                                        drp.callback(drp.startDate, drp.endDate, 'Ultimi 3 giorni');
+                                    }}
+                                    window.jQuery(this).trigger('apply.daterangepicker', drp);
+                                }}
+                            }});
+                        }}
+                        const spans = Array.from(document.querySelectorAll('span, div'));
+                        for (const s of spans) {{
+                            if (s.children.length === 0 && s.textContent.trim() === '{d_end} - {d_end}') {{
+                                s.textContent = '{d_start} - {d_end}';
+                                break;
+                            }}
+                        }}
+                    }}""")
+                    print(f"[DATE] Intervallo impostato: {d_start} - {d_end}")
+                    page.wait_for_timeout(800)
+        except Exception as e:
+            print(f"[DATE] Nota selezione data: {e}")
+
+        # 5. Clicca sul pulsante azzurro "Importa" accanto alla data e attende 12 secondi
+        try:
+            imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
+            if imp_btn.count() > 0:
+                imp_btn.click()
+                print("[IMPORTA] Cliccato pulsante Importa, attendo 12 secondi...")
+                page.wait_for_timeout(12000)
+                try:
+                    page.wait_for_load_state("networkidle", timeout=10000)
+                except Exception:
+                    pass
+        except Exception as e:
+            print(f"[IMPORTA] Errore clic Importa: {e}")
+
+    # 6. Imposta "Mostra 100 elementi" nella tabella
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
         try:
@@ -346,16 +403,15 @@ def estrai_dati_riga_tiktok(row):
     citta = dest_lines[2] if len(dest_lines) > 2 else ""
     tel = dest_lines[3] if len(dest_lines) > 3 else ""
 
-    chk = row.locator('input[type="checkbox"]').first
-    ha_checkbox_attiva = chk.count() > 0 and chk.is_enabled()
-
     trk, corr = "", ""
-    # La colonna 6 (7a cella) è "N. Spedizione" nella tabella TikTok di Spedisci.online
-    if tds.count() >= 7:
-        cella_sped = tds.nth(6).inner_text().strip()
-        m_trk = re.search(r"\b([A-Z0-9]{8,25})\b", cella_sped)
-        if m_trk and m_trk.group(1) != cid:
-            trk = m_trk.group(1)
+    for i in range(tds.count()):
+        cella = tds.nth(i).inner_text().strip()
+        for token in re.findall(r"\b([A-Z0-9]{8,25})\b", cella):
+            if token != cid and not token.isdigit():
+                trk = token
+                break
+        if trk:
+            break
 
     txt_low = txt.lower()
     for c_name in CORRIERI_NOTI:
@@ -371,7 +427,9 @@ def estrai_dati_riga_tiktok(row):
             corr = corr_loc
 
     ldv_esiste = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
-    evaso = bool(trk) or ldv_esiste or (not ha_checkbox_attiva)
+    stato_testo_evaso = any(k in txt_low for k in ["spedito", "evaso", "etichetta creata", "in transito", "consegnato"])
+    evaso = bool(trk) or stato_testo_evaso or ldv_esiste
+
     return {
         "id": cid,
         "canale": "TikTok",
@@ -588,7 +646,7 @@ def sincronizza_dashboard_web(orders_shopify):
                         page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                         page.wait_for_timeout(3000)
 
-                    imposta_vista_tabella_spedisci(page, esegui_import=True)
+                    imposta_vista_tabella_spedisci(page, esegui_import=False)
                     righe_tt = page.locator("table tbody tr")
                     print(f"[SYNC] URL: {page.url} | Righe tabella TikTok trovate: {righe_tt.count()}")
 
