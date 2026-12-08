@@ -317,23 +317,17 @@ def imposta_vista_tabella_spedisci(page, esegui_import=False):
                     if scelta.count() > 0:
                         scelta.click()
                         print("[DATE] Selezionato 'Ultimi 3 giorni'!")
-                        page.wait_for_timeout(600)
-
-                    btn_applica = page.locator('.daterangepicker:visible button').filter(has_text=re.compile(r'Applica|Imposta|Apply', re.I)).first
-                    if btn_applica.count() > 0 and btn_applica.is_visible():
-                        btn_applica.click()
-                        print("[DATE] Cliccato tasto 'Applica' nel popup data!")
-                        page.wait_for_timeout(1000)
+                        page.wait_for_timeout(1200)
         except Exception as e:
             print(f"[DATE] Errore selezione data: {e}")
 
-        # Clicca sul pulsante azzurro "Importa" accanto alla data e attende 10 secondi
+        # Clicca sul pulsante azzurro "Importa" accanto alla data e attende l'importazione da TikTok
         try:
             imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
             if imp_btn.count() > 0:
                 imp_btn.click()
-                print("[IMPORTA] Cliccato pulsante Importa, attendo 10 secondi...")
-                page.wait_for_timeout(10000)
+                print("[IMPORTA] Cliccato pulsante Importa, attendo 12 secondi...")
+                page.wait_for_timeout(12000)
                 try:
                     page.wait_for_load_state("networkidle", timeout=10000)
                 except Exception:
