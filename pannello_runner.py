@@ -336,7 +336,7 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
         except Exception as e:
             print(f"[DATE] Nota selezione data: {e}")
 
-        # 2. Clicca sul pulsante blu "Importa" e attende che compaiano gli ordini
+             # 2. Clicca sul pulsante blu "Importa" e attende che compaiano gli ordini
         try:
             imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
             if imp_btn.count() > 0:
@@ -358,16 +358,12 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
             page.wait_for_timeout(2500)
         except Exception:
             pass
-            def estrai_dati_riga_tiktok(row):
+
+
+def estrai_dati_riga_tiktok(row):
     txt = row.inner_text().strip()
     if not txt or "nessun dato" in txt.lower() or "caricamento" in txt.lower():
         return None
-
-    m_id = re.search(r"\b(\d{14,22})\b", txt)
-    if not m_id:
-        return None
-    cid = m_id.group(1)
-    tds = row.locator("td")
 
     # Accetta SOLO vere righe ordine TikTok (ID numerico di 14-22 cifre, es. 57700...)
     m_id = re.search(r"\b(\d{14,22})\b", txt)
@@ -375,26 +371,27 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
         return None
     cid = m_id.group(1)
     tds = row.locator("td")
+
     cliente = ""
     if tds.count() >= 4:
         dest_lines = [l.strip() for l in tds.nth(3).inner_text().split("\n") if l.strip()]
         cliente = dest_lines[0] if dest_lines else ""
 
-        data_ord = ""
+    data_ord = ""
     if tds.count() >= 3:
         data_ord = tds.nth(2).inner_text().strip().split("\n")[0]
 
-        chk = row.locator('input[type="checkbox"]').first
-        ha_checkbox_attiva = chk.count() > 0 and chk.is_enabled()
+    chk = row.locator('input[type="checkbox"]').first
+    ha_checkbox_attiva = chk.count() > 0 and chk.is_enabled()
 
-        trk, corr = "", ""
+    trk, corr = "", ""
     if tds.count() >= 7:
         cella_sped = tds.nth(6).inner_text().strip()
         m_trk = re.search(r"\b([A-Z0-9]{8,25})\b", cella_sped)
         if m_trk and m_trk.group(1) != cid:
             trk = m_trk.group(1)
 
-            txt_low = txt.lower()
+    txt_low = txt.lower()
     for c_name in CORRIERI_NOTI:
         if c_name.lower() in txt_low:
             corr = c_name
