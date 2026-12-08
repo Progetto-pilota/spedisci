@@ -205,54 +205,29 @@ def stampa_ddt_tiktok_seller(page, context, cid):
                         pass
                 break
 
-    stampa_pdf(ddt_pdf, PRINTER_DDT, is_ldv=False)
-# --- LETTURA CODICE 2FA DA GMAIL (IMAP) ---
-def leggi_codice_2fa_da_email(tentativi=8, attesa_sec=5):
-    if not EMAIL_USER or not EMAIL_APP_PASSWORD:
-        print("[2FA] EMAIL_USER o EMAIL_APP_PASSWORD non configurati nei Secrets.")
-        return ""
+# --- GESTIONE 2FA SPEDISCI.ONLINE (ATTESA DIRETTA SU EDGE) ---
+def gestisci_2fa_email(page):
+    if "/two-factor" not in page.url:
+        return True
 
-    for tentativo in range(1, tentativi + 1):
-        print(f"[2FA] Controllo Gmail ({tentativo}/{tentativi})...")
-        time.sleep(attesa_sec)
-        try:
-            mail = imaplib.IMAP4_SSL(EMAIL_IMAP_SERVER)
-            mail.login(EMAIL_USER, EMAIL_APP_PASSWORD)
-            mail.select("INBOX")
+    try:
+        chk = page.locator('input[type="checkbox"]').first
+        if chk.count() > 0 and not chk.is_checked():
+            chk.check()
+    except Exception:
+        pass
 
-            status, messaggi = mail.search(None, '(TEXT "spedisci")')
-            if status == "OK" and messaggi[0]:
-                lista_id = messaggi[0].split()
-                for msg_id in reversed(lista_id[-3:]):
-                    _, msg_data = mail.fetch(msg_id, "(RFC822)")
-                    raw_email = msg_data[0][1]
-                    msg = email.message_from_bytes(raw_email)
+    mostra_popup("Inserisci il codice 2FA inviato su Gmail nella finestra di Edge (attesa max 60s).")
+    print("[2FA] In attesa inserimento codice nella finestra di Edge...")
+    scadenza = time.time() + 60
+    while time.time() < scadenza:
+        if "/two-factor" not in page.url and "/login" not in page.url:
+            print("[2FA] Accesso confermato!")
+            page.wait_for_timeout(2000)
+            return True
+        page.wait_for_timeout(2000)
 
-                    corpo = ""
-                    if msg.is_multipart():
-                        for part in msg.walk():
-                            if part.get_content_type() in ("text/plain", "text/html"):
-                                payload = part.get_payload(decode=True)
-                                if payload:
-                                    corpo += payload.decode(errors="ignore")
-                    else:
-                        payload = msg.get_payload(decode=True)
-                        if payload:
-                            corpo = payload.decode(errors="ignore")
-
-                    testo_pulito = re.sub(r"<[^>]+>", " ", corpo)
-                    m_cod = re.search(r"\b(\d{6})\b", testo_pulito)
-                    if m_cod:
-                        codice = m_cod.group(1)
-                        print(f"[2FA] Codice trovato nell'email: {codice}")
-                        mail.logout()
-                        return codice
-
-            mail.logout()
-        except Exception as e:
-            print(f"[2FA] Errore lettura IMAP Gmail: {e}")
-
-    return ""
+    return False
 
 
 def gestisci_2fa_email(page):
