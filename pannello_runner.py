@@ -336,20 +336,17 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
         except Exception as e:
             print(f"[DATE] Nota selezione data: {e}")
 
-        # 2. Clicca sul pulsante azzurro "Importa" e attende 12 secondi
+        # 2. Clicca sul pulsante blu "Importa" e attende che compaiano gli ordini
         try:
             imp_btn = page.locator('button:visible:has-text("Importa"), a:visible:has-text("Importa")').first
             if imp_btn.count() > 0:
                 imp_btn.click()
-                print("[IMPORTA] Cliccato pulsante Importa, attendo 12 secondi...")
+                print("[IMPORTA] Cliccato pulsante blu Importa, attendo 12 secondi...")
                 page.wait_for_timeout(12000)
                 try:
                     page.wait_for_load_state("networkidle", timeout=10000)
                 except Exception:
                     pass
-                # Ricarica /tiktok pulito così la tabella mostra tutti gli ordini importati senza filtri bloccati
-                page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                page.wait_for_timeout(3000)
         except Exception as e:
             print(f"[IMPORTA] Errore clic Importa: {e}")
 
