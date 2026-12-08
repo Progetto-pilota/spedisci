@@ -606,22 +606,27 @@ def leggi_da_spedire_tiktok_seller(page):
     da_spedire_tt = []
     try:
         page.goto("https://tiktok.com", wait_until="domcontentloaded", timeout=25000)
-        page.wait_for_timeout(4500)
+        try:
+            page.wait_for_selector(r"text=/57\d{12,}/", timeout=15000)
+            page.wait_for_timeout(1500)
+        except Exception:
+            page.wait_for_timeout(5000)
+
         if "login" in page.url:
             print("[TIKTOK SELLER] Sessione non loggata su https://tiktok.com")
             return []
 
-        righe = page.locator("table tbody tr")
+        righe = page.locator('tr, [role="row"]')
         for i in range(righe.count()):
             txt = righe.nth(i).inner_text().strip()
-            m_id = re.search(r"\b(\d{14,22})\b", txt)
+            m_id = re.search(r"\b(57\d{12,20})\b", txt)
             if not m_id:
                 continue
             cid = m_id.group(1)
             if any(o["id"] == cid for o in da_spedire_tt):
                 continue
 
-            tds = righe.nth(i).locator("td")
+            tds = righe.nth(i).locator('td, [role="cell"]')
             cliente = ""
             if tds.count() >= 3:
                 linee_cli = [l.strip() for l in tds.nth(2).inner_text().split("\n") if l.strip()]
