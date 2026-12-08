@@ -17,10 +17,10 @@
       "cliente": "michela ricciarelli",
       "totale": "19.50 EUR",
       "data": "2026-12-07",
-      "ldv_creata": false,
+      "ldv_creata": true,
       "evaso": true,
-      "tracking": "",
-      "corriere": ""
+      "tracking": "CK664317620",
+      "corriere": "GLS Italy"
     },
     {
       "id": "1032",
@@ -28,10 +28,10 @@
       "cliente": "Nicole Marini",
       "totale": "19.50 EUR",
       "data": "2026-12-07",
-      "ldv_creata": false,
+      "ldv_creata": true,
       "evaso": true,
-      "tracking": "",
-      "corriere": ""
+      "tracking": "CK664317619",
+      "corriere": "GLS Italy"
     },
     {
       "id": "1031",
@@ -41,8 +41,8 @@
       "data": "2026-12-06",
       "ldv_creata": true,
       "evaso": true,
-      "tracking": "",
-      "corriere": ""
+      "tracking": "CK664308974",
+      "corriere": "GLS Italy"
     },
     {
       "id": "1030",
@@ -52,8 +52,8 @@
       "data": "2026-12-05",
       "ldv_creata": true,
       "evaso": true,
-      "tracking": "",
-      "corriere": ""
+      "tracking": "CK664308968",
+      "corriere": "GLS Italy"
     },
     {
       "id": "1029",
