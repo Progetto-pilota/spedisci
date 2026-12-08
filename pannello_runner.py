@@ -358,7 +358,7 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
             page.wait_for_timeout(2500)
         except Exception:
             pass
-if not txt or "nessun dato" in txt.lower() or "caricamento" in txt.lower():
+    if not txt or "nessun dato" in txt.lower() or "caricamento" in txt.lower():
         return None
 
     # Accetta SOLO vere righe ordine TikTok (ID numerico di 14-22 cifre, es. 57700...)
@@ -372,21 +372,21 @@ if not txt or "nessun dato" in txt.lower() or "caricamento" in txt.lower():
         dest_lines = [l.strip() for l in tds.nth(3).inner_text().split("\n") if l.strip()]
         cliente = dest_lines[0] if dest_lines else ""
 
-    data_ord = ""
+        data_ord = ""
     if tds.count() >= 3:
         data_ord = tds.nth(2).inner_text().strip().split("\n")[0]
 
-    chk = row.locator('input[type="checkbox"]').first
-    ha_checkbox_attiva = chk.count() > 0 and chk.is_enabled()
+        chk = row.locator('input[type="checkbox"]').first
+        ha_checkbox_attiva = chk.count() > 0 and chk.is_enabled()
 
-    trk, corr = "", ""
+        trk, corr = "", ""
     if tds.count() >= 7:
         cella_sped = tds.nth(6).inner_text().strip()
         m_trk = re.search(r"\b([A-Z0-9]{8,25})\b", cella_sped)
         if m_trk and m_trk.group(1) != cid:
             trk = m_trk.group(1)
 
-    txt_low = txt.lower()
+            txt_low = txt.lower()
     for c_name in CORRIERI_NOTI:
         if c_name.lower() in txt_low:
             corr = c_name
