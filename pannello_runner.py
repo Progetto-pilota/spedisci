@@ -358,23 +358,15 @@ def imposta_vista_tabella_spedisci(page, esegui_import=True):
             page.wait_for_timeout(2500)
         except Exception:
             pass
-def estrai_dati_riga_tiktok(row):
-    txt = row.inner_text().strip()
-    if not txt or "nessun dato" in txt.lower() or "caricamento" in txt.lower():
+if not txt or "nessun dato" in txt.lower() or "caricamento" in txt.lower():
         return None
 
-    # Cerca ID ordine TikTok (14-22 cifre) oppure nella 2a colonna (indice 1)
+    # Accetta SOLO vere righe ordine TikTok (ID numerico di 14-22 cifre, es. 57700...)
     m_id = re.search(r"\b(\d{14,22})\b", txt)
-    tds = row.locator("td")
-    if m_id:
-        cid = m_id.group(1)
-    elif tds.count() >= 3:
-        cid = re.sub(r"[^A-Za-z0-9_-]", "", tds.nth(1).inner_text().strip())
-        if not cid or len(cid) < 5:
-            return None
-    else:
+    if not m_id:
         return None
-
+    cid = m_id.group(1)
+    tds = row.locator("td")
     cliente = ""
     if tds.count() >= 4:
         dest_lines = [l.strip() for l in tds.nth(3).inner_text().split("\n") if l.strip()]
