@@ -300,7 +300,7 @@ def assicura_login_spedisci(page):
         return gestisci_2fa_email(page)
 
     return "/login" not in page.url
-def imposta_vista_tabella_spedisci(page, esegui_import=False):
+def imposta_vista_tabella_spedisci(page, esegui_import=True):
     if esegui_import:
         imp_btn = page.locator('button:has-text("Importa"), a:has-text("Importa"), input[value*="Importa"]').first
         if imp_btn.count() > 0:
