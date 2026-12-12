@@ -29,6 +29,10 @@
   .workflow-wait { display:inline-flex; align-items:center; justify-content:center; gap:10px; }
   .workflow-hourglass { display:inline-block; font-size:25px; transform-origin:50% 50%; animation: giraClessidra 1.15s ease-in-out infinite; }
   @keyframes giraClessidra { 0%, 42% { transform:rotate(0deg); } 50%, 92% { transform:rotate(180deg); } 100% { transform:rotate(360deg); } }
+  #workflowOverlay { display:none; position:fixed; inset:0; z-index:99999; background:rgba(20,25,35,.48); align-items:center; justify-content:center; padding:20px; }
+  #workflowOverlay .workflow-panel { min-width:280px; max-width:90vw; background:#fff; border-radius:16px; padding:28px 34px; box-shadow:0 12px 40px rgba(0,0,0,.28); text-align:center; color:#222; }
+  #workflowOverlay .workflow-hourglass { font-size:56px; display:block; margin-bottom:14px; }
+  #workflowOverlay .workflow-label { font-size:17px; font-weight:bold; line-height:1.4; }
   .ok { background: #d4edda; color: #155724; }
   .warn { background: #fff3cd; color: #856404; }
   .err { background: #f8d7da; color: #721c24; }
@@ -53,6 +57,13 @@
 </style>
 </head>
 <body>
+<div id="workflowOverlay" role="status" aria-live="polite">
+  <div class="workflow-panel">
+    <span class="workflow-hourglass" aria-hidden="true">⏳</span>
+    <div id="workflowOverlayText" class="workflow-label">Workflow in corso...</div>
+  </div>
+</div>
+
 
 <div class="layout">
   <div class="col-left card">
@@ -104,6 +115,7 @@ function salvaCfg() {
 }
 
 function mostra(testo, tipo) {
+  nascondiClessidra();
   const m = document.getElementById("msg");
   m.className = "msg " + (tipo === true ? "ok" : (tipo === false ? "err" : tipo));
   m.innerText = testo;
@@ -240,10 +252,21 @@ async function controllaWorkflow(runCreatoDopo) {
 }
 
 function mostraClessidra(testo) {
+  const overlay = document.getElementById("workflowOverlay");
+  const label = document.getElementById("workflowOverlayText");
+  if (label) label.textContent = testo;
+  if (overlay) overlay.style.display = "flex";
   const m = document.getElementById("msg");
-  m.className = "msg warn";
-  m.innerHTML = `<span class="workflow-wait"><span class="workflow-hourglass" aria-hidden="true">⏳</span><span>${testo}</span></span>`;
-  m.style.display = "block";
+  if (m) {
+    m.className = "msg warn";
+    m.innerText = testo;
+    m.style.display = "block";
+  }
+}
+
+function nascondiClessidra() {
+  const overlay = document.getElementById("workflowOverlay");
+  if (overlay) overlay.style.display = "none";
 }
 
 async function avviaPollingAutomatico(runCreatoDopo) {
